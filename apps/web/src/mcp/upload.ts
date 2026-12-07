@@ -1,6 +1,7 @@
 // Receives the bytes behind an upload link and hands them to Saves.
 import type { Saves } from '@just-taste/core'
 import type { Db } from '@just-taste/db'
+import { readCapped } from '@just-taste/ingest'
 import { consumeUploadToken, verifyUploadToken } from './upload-token.ts'
 
 const MAX_BYTES = 25 * 1024 * 1024
@@ -13,9 +14,10 @@ export async function receiveUpload(request: Request, token: string, deps: { dat
   if (declared > MAX_BYTES) return Response.json({ error: 'The file is over 25 MB.' }, { status: 413 })
   const claim = await consumeUploadToken(deps.database, token, deps.secret)
   if (!claim) return Response.json({ error: 'This upload link was already used. Ask upload_image for a new one.' }, { status: 401 })
-  const bytes = new Uint8Array(await request.arrayBuffer())
+  // Read up to the cap and no further: a chunked body has no Content-Length to refuse up front.
+  const bytes = await readCapped(request, MAX_BYTES).catch(() => null)
+  if (!bytes) return Response.json({ error: 'The file is over 25 MB.' }, { status: 413 })
   if (!bytes.byteLength) return Response.json({ error: 'The upload was empty. Send the file with curl --data-binary @<file>.' }, { status: 400 })
-  if (bytes.byteLength > MAX_BYTES) return Response.json({ error: 'The file is over 25 MB.' }, { status: 413 })
   try {
     const item = await deps.saves.saveUpload(claim.userId, bytes, claim.filename, claim.note)
     return Response.json({ saved: { id: item.id, title: item.title } }, { status: 201 })

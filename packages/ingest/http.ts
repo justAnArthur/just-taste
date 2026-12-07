@@ -110,7 +110,7 @@ export async function followRedirects(input: string | URL, arrived: (url: URL) =
 export const finalUrl = (response: Response): string => (response as Response & { finalUrl?: string }).finalUrl ?? response.url
 
 /** The body, refusing it once it passes `max` bytes, whatever Content-Length says (or doesn't). */
-export async function readCapped(response: Response, max = MAX_BYTES, url: string | URL = response.url): Promise<Uint8Array> {
+export async function readCapped(response: Pick<Response, 'headers' | 'body' | 'url'>, max = MAX_BYTES, url: string | URL = response.url): Promise<Uint8Array> {
   if (Number(response.headers.get('content-length') ?? 0) > max) {
     await response.body?.cancel()
     throw new FetchError(`${url} is too large`)

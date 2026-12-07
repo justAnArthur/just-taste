@@ -59,3 +59,27 @@ test('the upload route answers 501 while Saves is not built, and 401 for a bad l
   expect((await receiveUpload(request(), token, { database, saves: fakeSaves(), secret: SECRET })).status).toBe(501)
   expect((await receiveUpload(request(), 'nope.nope', { database, saves: fakeSaves(), secret: SECRET })).status).toBe(401)
 })
+
+test('a chunked body over 25 MB is refused while it streams, without saving', async () => {
+  const database = await seeded()
+  let saved = false
+  const saves = fakeSaves({
+    saveUpload: async () => {
+      saved = true
+      return { id: 'up', title: 'Uploaded' } as Item
+    },
+  })
+  const { token } = await issueUploadToken(database, SECRET, input)
+  let sent = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent > 30 * 1024 * 1024) return controller.close()
+      sent += 1024 * 1024
+      controller.enqueue(new Uint8Array(1024 * 1024))
+    },
+  })
+  const request = new Request('http://localhost/api/mcp/upload/x', { method: 'PUT', body, duplex: 'half' } as RequestInit)
+  expect((await receiveUpload(request, token, { database, saves, secret: SECRET })).status).toBe(413)
+  expect(saved).toBe(false)
+  expect(sent).toBeLessThan(28 * 1024 * 1024)
+})
