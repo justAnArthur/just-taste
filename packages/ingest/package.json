@@ -1,0 +1,16 @@
+{
+  "name": "@just-taste/ingest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns a URL (a website, an X post, a Pinterest pin…) or an upload into a capture: normalised image, attribution, perceptual hash.",
+  "properties": {
+    "gitCommitScopeRelatedNames": "ingest"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@just-taste/core": "workspace:*"
+  }
+}

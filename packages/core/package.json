@@ -1,0 +1,16 @@
+{
+  "name": "@just-taste/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Domain types, the tag taxonomy, the environment, and the contracts every just-taste package implements.",
+  "properties": {
+    "gitCommitScopeRelatedNames": "core"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

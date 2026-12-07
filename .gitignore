@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+.next/
+.pglite/
+.worktrees/
+.vercel/
+docs/
+.idea/
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env*
+!.env.example
