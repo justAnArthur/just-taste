@@ -56,6 +56,21 @@ test('view_design returns image content the model can see', async () => {
   expect(outcome.content[1]?.text).toContain(`${ORIGIN}/media/site.png`)
 })
 
+test('view_design shows the phone layout when asked, and says so when there is none', async () => {
+  const d = deps(await seeded())
+  const fetched: string[] = []
+  const recording = (async (url: string) => {
+    fetched.push(String(url))
+    return new Response(PNG, { headers: { 'content-type': 'image/png' } })
+  }) as unknown as typeof fetch
+  const mobile = await callTool({ ...d, fetch: recording }, 'bob', [READ], 'view_design', { id: 'site', variant: 'mobile' })
+  expect(fetched).toEqual([`${ORIGIN}/media/site-mobile.png`])
+  expect(mobile.content[1]?.text).toContain('phone layout')
+  const none = await callTool(d, 'bob', [READ], 'view_design', { id: 'hero', variant: 'mobile' })
+  expect(none.content[1]?.text).toContain('no mobile capture, showing desktop')
+  expect((await callTool(d, 'bob', [READ], 'get_design', { id: 'site' })).json).toMatchObject({ mobileImage: `${ORIGIN}/media/site-mobile.png` })
+})
+
 test('collections: only the owner lists theirs, and items keep their visibility', async () => {
   const d = deps(await seeded())
   expect((await callTool(d, 'alice', [READ], 'list_collections')).json).toEqual({

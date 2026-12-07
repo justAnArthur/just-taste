@@ -46,6 +46,7 @@ export function full(item: Item, sections: Item[], origin: string) {
     keywords: item.tags.keywords,
     parentId: item.parentId,
     image: absolute(item.imageUrl, origin),
+    mobileImage: absolute(item.mobileImageUrl, origin),
     video: absolute(item.videoUrl, origin),
     size: item.width && item.height ? { width: item.width, height: item.height } : null,
     sections: sections.map(section => ({ id: section.id, title: section.title, section: section.tags.section ?? null })),

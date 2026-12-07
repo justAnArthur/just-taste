@@ -127,12 +127,14 @@ export function registerTools(server: McpServer, deps: McpDeps, viewer: McpViewe
       if (denied) return denied
       const item = await search.get(id, viewer.userId)
       if (!item) return notFound(id)
-      const url = absolute(item.imageUrl, origin)
+      // A site's phone layout when asked for and captured; otherwise the main picture, and the caption says so.
+      const mobile = variant === 'mobile' ? absolute(item.mobileImageUrl, origin) : null
+      const url = mobile ?? absolute(item.imageUrl, origin)
       if (!url) return failure(`${item.title} has no image yet.`)
       const image = await fetchImage(url, deps.fetch)
       if (!image.ok) return text(`${item.title}: ${image.reason}. Open it at ${url}.`)
-      // Captures keep one image today; a mobile one would need its own column.
-      const caption = `${item.title} (${item.kind}${item.tags.section ? `, ${item.tags.section}` : ''})${variant === 'mobile' ? ' — no mobile capture, showing desktop' : ''}. ${url}`
+      const fallback = variant === 'mobile' && !mobile ? ' — no mobile capture, showing desktop' : ''
+      const caption = `${item.title} (${item.kind}${item.tags.section ? `, ${item.tags.section}` : ''})${mobile ? ', phone layout' : fallback}. ${url}`
       return {
         content: [
           { type: 'image', data: image.data, mimeType: image.mimeType },

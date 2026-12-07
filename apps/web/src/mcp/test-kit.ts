@@ -30,6 +30,7 @@ export async function seeded(): Promise<Db> {
       title: 'Quiet serif studio',
       sourceUrl: 'https://studio.example',
       imageUrl: '/media/site.png',
+      mobileImageUrl: '/media/site-mobile.png',
       tags: tags({ styles: ['editorial', 'light'], palette: ['#f4f1ea', '#1a1a1a'], fonts: ['GT Sectra'], keywords: ['serif headline'] }),
     },
     {
