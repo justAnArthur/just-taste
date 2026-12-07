@@ -1,0 +1,169 @@
+import { expect, test } from 'bun:test'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Captured, MediaStore } from '@just-taste/core'
+import { memoryDb, schema } from '@just-taste/db'
+import { dhash, normalise } from '@just-taste/ingest'
+import { eq } from 'drizzle-orm'
+import sharp from 'sharp'
+import { type CurateDeps, curateOne, decide, findDuplicate } from './curate.ts'
+import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
+import { createSaves } from './saves.ts'
+
+test('media keys can never leave the media folder', () => {
+  const root = '/srv/app/.blob'
+  expect(mediaPath(root, 'library/abc/image.webp')).toBe('/srv/app/.blob/library/abc/image.webp')
+  for (const key of ['../secrets', 'library/../../etc/passwd', '/etc/passwd', 'a//b', 'a/./b', '', 'a\\..\\b', 'a/%2e%2e/b', 'a\u0000b', '..'])
+    expect(mediaPath(root, key)).toBeNull()
+  expect(isSafeKey('saves/u1/x/0-hero.webp')).toBe(true)
+})
+
+test('the local media store writes under its root and answers /media/<key>', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'just-taste-media-'))
+  try {
+    const store = localMediaStore(root)
+    expect(await store.put('library/a/image.webp', new Uint8Array([1, 2, 3]), 'image/webp', 'public')).toBe('/media/library/a/image.webp')
+    expect((await readdir(root)).sort()).toEqual(['.gitignore', 'library'])
+    await expect(store.put('../escape.txt', new Uint8Array([1]), 'text/plain', 'public')).rejects.toThrow('bad media key')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('scores publish, wait for review, or are rejected at the thresholds', () => {
+  const thresholds = { publishAt: 8, reviewAt: 6 }
+  expect(decide(9.5, thresholds)).toBe('published')
+  expect(decide(8, thresholds)).toBe('published')
+  expect(decide(7.9, thresholds)).toBe('review')
+  expect(decide(6, thresholds)).toBe('review')
+  expect(decide(5.9, thresholds)).toBe('rejected')
+})
+
+const picture = (background: string, split = false) =>
+  sharp({ create: { width: 1440, height: 2000, channels: 3, background } })
+    .composite(split ? [{ input: { create: { width: 720, height: 2000, channels: 3, background: '#ffffff' } }, left: 0, top: 0 }] : [])
+    .png()
+    .toBuffer()
+
+async function capture(url: string, background = '#202020', split = false): Promise<Captured> {
+  const bytes = await picture(background, split)
+  const image = await normalise(bytes)
+  return {
+    sourceUrl: url,
+    platform: 'web',
+    authorHandle: null,
+    title: 'Example',
+    image,
+    video: { bytes: new Uint8Array([26, 69, 223, 163]), contentType: 'video/webm' },
+    sections: [{ section: 'hero', title: 'Hero', image }],
+    hints: { fonts: ['Inter'], palette: ['#202020'] },
+    phash: await dhash(bytes),
+  }
+}
+
+const unit = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0))
+
+function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Captured>) {
+  const stored: string[] = []
+  const media: MediaStore = { put: async key => (stored.push(key), `/media/${key}`) }
+  const deps: CurateDeps = {
+    db,
+    media,
+    capture: async url => captures[url]!,
+    triage: async () => ({ real: true, reason: 'a designed site' }),
+    judge: { judge: async () => ({ score, reasons: 'crisp type' }) },
+    tagger: {
+      tag: async () => ({
+        title: 'Example',
+        description: 'Dark, typographic.',
+        tags: { styles: ['dark'], motion: [], palette: [], fonts: [], keywords: ['grain'] },
+      }),
+    },
+    embedding: { look: async () => unit, text: async () => unit },
+  }
+  return { deps, stored }
+}
+
+test('a site that scores high is published with its sections and media', async () => {
+  const db = await memoryDb()
+  const { deps, stored } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  const outcome = await curateOne('https://a.test/', deps)
+  expect(outcome).toMatchObject({ status: 'published', score: 8.5 })
+  const items = await db.select().from(schema.item)
+  const site = items.find(item => item.kind === 'site')!
+  expect(site).toMatchObject({ status: 'published', visibility: 'public', origin: 'agent', judgeReasons: 'crisp type' })
+  expect(site.publishedAt).toBeInstanceOf(Date)
+  expect(site.videoUrl).toBe(`/media/library/${site.id}/scroll.webm`)
+  expect(items.find(item => item.kind === 'section')).toMatchObject({ parentId: site.id, title: 'Example — Hero', tags: { section: 'hero', styles: ['dark'] } })
+  expect(stored).toEqual([`library/${site.id}/image.webp`, `library/${site.id}/scroll.webm`, `library/${site.id}/0-hero.webp`])
+  const [candidate] = await db.select().from(schema.candidate)
+  expect(candidate).toMatchObject({ status: 'captured', itemId: site.id, attempts: 1 })
+})
+
+test('a middling score waits for review; a low one is rejected and keeps no media', async () => {
+  const db = await memoryDb()
+  const review = fakes(db, 7, { 'https://b.test/': await capture('https://b.test/', '#2050a0') })
+  expect((await curateOne('https://b.test/', review.deps)).status).toBe('review')
+  const reject = fakes(db, 3, { 'https://c.test/': await capture('https://c.test/', '#a02050', true) })
+  const outcome = await curateOne('https://c.test/', reject.deps)
+  expect(outcome.status).toBe('rejected')
+  expect(reject.stored).toEqual([])
+  const [rejected] = await db.select().from(schema.item).where(eq(schema.item.id, outcome.itemId!))
+  expect(rejected).toMatchObject({ status: 'rejected', imageUrl: null, videoUrl: null, embeddingImage: null })
+})
+
+test('dedupe: the same site (any path, www or not) or a near-identical picture is skipped', async () => {
+  const db = await memoryDb()
+  const first = await capture('https://d.test/')
+  const { deps } = fakes(db, 9, { 'https://d.test/': first, 'https://mirror.test/': { ...(await capture('https://mirror.test/')), phash: first.phash } })
+  const { itemId } = await curateOne('https://d.test/', deps)
+  expect(await findDuplicate(db, { url: 'https://www.d.test/pricing' })).toBe(itemId!)
+  expect(await findDuplicate(db, { url: 'https://e.test/' })).toBeNull()
+  expect(await curateOne('https://www.d.test/', deps)).toMatchObject({ status: 'duplicate', itemId })
+  expect(await curateOne('https://mirror.test/', deps)).toMatchObject({ status: 'duplicate', itemId })
+  // One bit off is still the same picture; a flipped one isn't.
+  const near = (BigInt(`0x${first.phash}`) ^ 1n).toString(16).padStart(16, '0')
+  expect(await findDuplicate(db, { phash: near })).toBe(itemId!)
+  expect(await findDuplicate(db, { phash: (await capture('https://f.test/', '#202020', true)).phash })).toBeNull()
+})
+
+test('a failed capture is recorded on its candidate and rethrown for a retry', async () => {
+  const db = await memoryDb()
+  const { deps } = fakes(db, 9, {})
+  deps.capture = async () => {
+    throw new Error('page timed out')
+  }
+  await expect(curateOne('https://g.test/', deps)).rejects.toThrow('page timed out')
+  const [candidate] = await db.select().from(schema.candidate)
+  expect(candidate).toMatchObject({ status: 'failed', error: 'page timed out' })
+})
+
+test('saves are private, published, owned and never judged', async () => {
+  const db = await memoryDb()
+  await db.insert(schema.user).values({ id: 'u1', name: 'A', email: 'a@x.test' })
+  const { deps, stored } = fakes(db, 0, {})
+  const captured = { ...(await capture('https://pin.test/1')), platform: 'pinterest' as const, sections: [], video: undefined, authorHandle: 'kent' }
+  const saves = createSaves({
+    db: async () => db,
+    ingest: { fromUrl: async () => captured, fromUpload: async () => ({ ...captured, platform: 'upload', sourceUrl: null }) },
+    tagger: deps.tagger,
+    media: deps.media,
+    embedding: deps.embedding,
+  })
+  const item = await saves.saveUrl('u1', 'https://pin.test/1', '  for the hero  ')
+  expect(item).toMatchObject({
+    kind: 'image',
+    origin: 'user',
+    ownerId: 'u1',
+    visibility: 'private',
+    status: 'published',
+    platform: 'pinterest',
+    authorHandle: 'kent',
+    score: null,
+  })
+  expect(stored).toEqual([`saves/u1/${item.id}/image.webp`])
+  const [row] = await db.select().from(schema.item).where(eq(schema.item.id, item.id))
+  expect(row!.note).toBe('for the hero')
+  expect((await saves.saveUpload('u1', new Uint8Array(), 'x.png')).platform).toBe('upload')
+})

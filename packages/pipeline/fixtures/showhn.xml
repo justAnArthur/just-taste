@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Hacker News: Show HN</title>
+<item><title>Show HN: A tiny typeface tool</title><link>https://typetool.example.com/</link><comments>https://news.ycombinator.com/item?id=1</comments></item>
+<item><title>Show HN: My repo</title><link>https://github.com/someone/repo</link></item>
+<item><title><![CDATA[Show HN: Canvas & grain]]></title><link><![CDATA[https://grain.example.org/?ref=hn]]></link></item>
+</channel></rss>
