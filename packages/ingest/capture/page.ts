@@ -1,5 +1,6 @@
-// The browser half of a web capture. `capturePage` must stay self-contained (no outer names, no imports but dynamic
-// node: ones): the sandbox capturer ships its source text into a Vercel Sandbox and runs it there unchanged.
+// The browser half of a web capture. `capturePage` must stay self-contained (no outer names, no imports at all, not
+// even dynamic ones, which bundlers rewrite into their own loaders): the sandbox capturer ships its source text into a
+// Vercel Sandbox and runs it there. The file helpers it needs come in as `io` from whoever runs it.
 import type { Browser } from 'playwright-core'
 
 export interface PageOptions {
@@ -18,6 +19,15 @@ export interface SectionRect {
   height: number
 }
 
+/** The node file helpers the video recording needs, handed in so `capturePage` imports nothing. */
+export interface CaptureIo {
+  mkdtemp(prefix: string): Promise<string>
+  readFile(path: string): Promise<Buffer>
+  rm(path: string, options: { recursive: boolean; force: boolean }): Promise<void>
+  tmpdir(): string
+  join(...parts: string[]): string
+}
+
 /** What the browser saw, before any image processing. Screenshots are PNG, base64 so it crosses process boundaries. */
 export interface RawCapture {
   url: string
@@ -31,7 +41,7 @@ export interface RawCapture {
   sections: SectionRect[]
 }
 
-export async function capturePage(browser: Browser, url: string, options: PageOptions): Promise<RawCapture> {
+export async function capturePage(browser: Browser, url: string, options: PageOptions, io: CaptureIo): Promise<RawCapture> {
   const settle = async (page: import('playwright-core').Page) => {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 })
     await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
@@ -204,9 +214,7 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
 
     let video: string | undefined
     if (options.video) {
-      const { mkdtemp, readFile, rm } = await import('node:fs/promises')
-      const { tmpdir } = await import('node:os')
-      const { join } = await import('node:path')
+      const { mkdtemp, readFile, rm, tmpdir, join } = io
       const dir = await mkdtemp(join(tmpdir(), 'just-taste-video-'))
       try {
         const size = { width: 1280, height: 800 }

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import sharp from 'sharp'
-import { assemble, isAllowed } from './capture/index.ts'
+import { assemble, isAllowed, runnerScript } from './capture/index.ts'
 import { fixture } from './fixtures/index.ts'
 import { assertPublicHost, isPublicUrl, readCapped, readMeta } from './http.ts'
 import { fromUpload, ingest, resolverFor } from './index.ts'
@@ -231,4 +231,11 @@ test('assemble keeps sections that stand on their own and merges colour hints', 
   expect(captured.hints?.fonts).toEqual(['Inter'])
   expect(captured.hints?.framework).toBe('Framer')
   expect(captured.mobile?.width).toBe(780)
+})
+
+test('the sandbox runner ships a capturePage that imports nothing, so a bundler cannot rewrite its imports', () => {
+  const script = runnerScript()
+  const body = script.slice(script.indexOf('const capturePage'))
+  expect(body).not.toMatch(/\bimport\(|\brequire\(/)
+  expect(script).toContain('{ mkdtemp, readFile, rm, tmpdir, join }')
 })

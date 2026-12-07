@@ -18,12 +18,14 @@ const BROWSERS = { PLAYWRIGHT_BROWSERS_PATH: `${DIR}/browsers` }
 
 /** The script run in the sandbox: the same `capturePage` the local capturer runs, from its source text. */
 export const runnerScript = () => `import { chromium } from 'playwright-core'
-import { writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 const capturePage = (${capturePage.toString()})
 const [url, options, out] = [process.argv[2], JSON.parse(process.argv[3]), process.argv[4]]
 const browser = await chromium.launch()
 try {
-  await writeFile(out, JSON.stringify(await capturePage(browser, url, options)))
+  await writeFile(out, JSON.stringify(await capturePage(browser, url, options, { mkdtemp, readFile, rm, tmpdir, join })))
 } finally {
   await browser.close()
 }
