@@ -13,24 +13,8 @@ const NETWORK_POLICY = {
   subnets: { deny: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10', '0.0.0.0/8'] },
 }
 
-/** Chromium's shared libraries on the sandbox image (Amazon Linux), which `playwright install --with-deps` can't install. */
-const CHROMIUM_LIBS = [
-  'nss',
-  'nspr',
-  'atk',
-  'at-spi2-atk',
-  'cups-libs',
-  'libdrm',
-  'libxkbcommon',
-  'libXcomposite',
-  'libXdamage',
-  'libXfixes',
-  'libXrandr',
-  'mesa-libgbm',
-  'alsa-lib',
-  'pango',
-  'cairo',
-]
+/** Where Playwright keeps Chromium: inside DIR, so root installs it and the sandbox user can launch it. */
+const BROWSERS = { PLAYWRIGHT_BROWSERS_PATH: `${DIR}/browsers` }
 
 /** The script run in the sandbox: the same `capturePage` the local capturer runs, from its source text. */
 export const runnerScript = () => `import { chromium } from 'playwright-core'
@@ -51,19 +35,21 @@ async function must(done: { exitCode: number; stderr(): Promise<string> }, what:
 
 type Box = Awaited<ReturnType<typeof import('@vercel/sandbox').Sandbox.getOrCreate>>
 
-/** Chromium's libraries, Playwright and its browser, then a marker: only a finished setup counts. */
+/** Playwright, then Chromium with its system libraries (`--with-deps` uses the image's own package manager), then a marker. */
 async function setUp(box: Box) {
-  await must(await box.runCommand({ cmd: 'dnf', args: ['install', '-y', ...CHROMIUM_LIBS], sudo: true }), 'installing Chromium libraries')
   await must(await box.runCommand({ cmd: 'mkdir', args: ['-p', DIR] }), 'mkdir')
-  await must(await box.runCommand({ cmd: 'npm', args: ['init', '-y'], cwd: DIR }), 'npm init')
   await must(await box.runCommand({ cmd: 'npm', args: ['install', `playwright-core@${PLAYWRIGHT}`], cwd: DIR }), 'installing Playwright')
-  await must(await box.runCommand({ cmd: 'npx', args: ['playwright-core', 'install', 'chromium', 'ffmpeg'], cwd: DIR }), 'installing Chromium')
+  await must(
+    await box.runCommand({ cmd: 'npx', args: ['playwright-core', 'install', '--with-deps', 'chromium', 'ffmpeg'], cwd: DIR, env: BROWSERS, sudo: true }),
+    'installing Chromium',
+  )
+  await must(await box.runCommand({ cmd: 'chmod', args: ['-R', 'a+rX', BROWSERS.PLAYWRIGHT_BROWSERS_PATH], sudo: true }), 'opening the browsers folder')
   await must(await box.runCommand({ cmd: 'touch', args: [READY] }), 'marking the setup done')
 }
 
 // A persistent sandbox can come back without what onCreate installed (a create that failed halfway, or a reset), so
 // every capture checks for the marker and repairs the setup when it is missing.
-const READY = `${DIR}/.ready-${PLAYWRIGHT}`
+const READY = `${DIR}/.ready-2-${PLAYWRIGHT}`
 
 export const sandboxCapturer: Capturer = {
   async capture(url, options) {
@@ -80,7 +66,7 @@ export const sandboxCapturer: Capturer = {
     if ((await sandbox.runCommand({ cmd: 'test', args: ['-f', READY] })).exitCode !== 0) await setUp(sandbox)
     const out = `${DIR}/out-${crypto.randomUUID()}.json`
     await sandbox.writeFiles([{ path: `${DIR}/run.mjs`, content: runnerScript() }])
-    const done = await sandbox.runCommand({ cmd: 'node', args: ['run.mjs', url, JSON.stringify(options), out], cwd: DIR })
+    const done = await sandbox.runCommand({ cmd: 'node', args: ['run.mjs', url, JSON.stringify(options), out], cwd: DIR, env: BROWSERS })
     await must(done, `capturing ${url}`)
     const json = await sandbox.fs.readFile(out, 'utf8')
     await sandbox.runCommand({ cmd: 'rm', args: ['-f', out] })
