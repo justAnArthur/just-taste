@@ -9,11 +9,21 @@ import { jwt, magicLink } from 'better-auth/plugins'
 /** The scopes MCP clients may ask for: read the library and your saves, and save new designs. */
 export const MCP_SCOPES = ['openid', 'profile', 'email', 'offline_access', 'designs:read', 'designs:write'] as const
 
+/** Local development's stand-in secret. Anywhere reachable by others it would let anyone forge sessions and upload links. */
+const LOCAL_SECRET = 'just-taste-local-development-secret-not-for-production'
+
+/** BETTER_AUTH_SECRET; required on any Vercel deployment (previews are public too) and in a production build. */
+export function authSecret(e: Env): string {
+  if (e.BETTER_AUTH_SECRET) return e.BETTER_AUTH_SECRET
+  if (e.VERCEL_ENV || e.NODE_ENV === 'production') throw new Error('BETTER_AUTH_SECRET is required outside local development')
+  return LOCAL_SECRET
+}
+
 export function authOptions(e: Env, sendMagicLink: (email: string, url: string) => Promise<void>) {
   const origin = appUrl(e)
   return {
     baseURL: origin,
-    secret: e.BETTER_AUTH_SECRET ?? 'just-taste-local-development-secret-not-for-production',
+    secret: authSecret(e),
     socialProviders: {
       ...(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { google: { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET } } : {}),
       ...(e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET ? { github: { clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET } } : {}),
