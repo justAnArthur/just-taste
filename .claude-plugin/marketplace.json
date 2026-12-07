@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "just-taste",
+  "description": "just-taste for coding agents: design references from a curated library and your own saves, and the MCP server that searches them.",
+  "owner": {
+    "name": "justAnArthur",
+    "url": "https://github.com/justAnArthur"
+  },
+  "plugins": [
+    {
+      "name": "just-taste",
+      "source": "./",
+      "description": "Your agent designs from real references: it searches the just-taste library of curated websites and sections (and your own saves), looks at the best matches and grounds its art direction in them. Comes with the just-taste MCP server.",
+      "category": "design",
+      "tags": ["design", "web-design", "inspiration", "mcp"]
+    }
+  ]
+}

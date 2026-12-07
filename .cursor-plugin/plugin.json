@@ -1,0 +1,18 @@
+{
+  "name": "just-taste",
+  "description": "Your agent designs from real references: it searches the just-taste library of curated websites and sections (and your own saves), looks at the best matches and grounds its art direction in them. Comes with the just-taste MCP server.",
+  "version": "0.1.0",
+  "author": {
+    "name": "justAnArthur"
+  },
+  "homepage": "https://just-taste.vercel.app",
+  "repository": "https://github.com/justAnArthur/just-taste",
+  "license": "MIT",
+  "keywords": ["design", "web-design", "art-direction", "design-references", "landing-page", "frontend", "ui", "mcp", "agent-skills"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "just-taste": {
+      "url": "https://just-taste.vercel.app/api/mcp"
+    }
+  }
+}
