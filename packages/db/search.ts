@@ -64,7 +64,8 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
         filters.push(isNotNull(item.embeddingImage), sql`${item.id} <> ${query.likeItemId}`)
         order = sql`${item.embeddingImage} <=> ${vectorLiteral(like.embedding)}::vector`
       } else if (query.text) {
-        const vector = embedText ? await embedText(query.text) : null
+        // A gateway hiccup degrades words to a text match rather than failing the search.
+        const vector = embedText ? await embedText(query.text).catch(() => null) : null
         if (vector) {
           filters.push(isNotNull(item.embeddingImage))
           // Words against both the look and the description; the closer of the two wins.

@@ -51,7 +51,7 @@ export interface Captured {
   platform: (typeof PLATFORMS)[number]
   authorHandle: string | null
   title: string
-  /** The main image (a full-page screenshot, a post's media, the upload), already normalised to AVIF. */
+  /** The main image (a full-page screenshot, a post's media, the upload), already normalised to WebP. */
   image: { bytes: Uint8Array; width: number; height: number; contentType: string }
   video?: { bytes: Uint8Array; contentType: string }
   /** Sections cut from a page capture, each with its own image. */

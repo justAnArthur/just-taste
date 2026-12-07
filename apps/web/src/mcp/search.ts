@@ -1,12 +1,11 @@
-// The search the MCP tools use. The one place that will pick up the pipeline's text embedder.
-import type { SearchService } from '@just-taste/core'
+// The search the MCP tools use. Same embedder as the library UI.
+import { env, type SearchService } from '@just-taste/core'
 import { createSearch, type Db, type EmbedText } from '@just-taste/db'
 
-// TODO: when @just-taste/pipeline exports `embedText`, import it here so words find a look:
-//   import * as pipeline from '@just-taste/pipeline'
-//   const embedText = 'embedText' in pipeline ? (pipeline.embedText as EmbedText) : undefined
-// Until then words match titles, descriptions and tags.
-const embedText: EmbedText | undefined = undefined
+import { embedText as pipelineEmbedText } from '@just-taste/pipeline'
+
+/** Words find a look through the gateway when one is reachable (a key locally, OIDC on Vercel); else they match text. */
+const embedText: EmbedText | undefined = env().AI_GATEWAY_API_KEY || env().VERCEL_ENV ? pipelineEmbedText : undefined
 
 export function searchOver(database: Db): SearchService {
   return createSearch(database, embedText)
