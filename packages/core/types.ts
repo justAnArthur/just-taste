@@ -77,6 +77,8 @@ export const SearchQuery = z.object({
   text: z.string().optional(),
   likeItemId: z.string().optional(),
   kind: z.enum(KINDS).optional(),
+  /** Several kinds at once, e.g. the library's default view: sites and images, without the sections cut from them. */
+  kinds: z.array(z.enum(KINDS)).optional(),
   styles: z.array(z.enum(STYLES)).optional(),
   section: z.enum(SECTIONS).optional(),
   platform: z.enum(PLATFORMS).optional(),

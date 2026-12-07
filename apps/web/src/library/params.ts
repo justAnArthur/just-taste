@@ -27,6 +27,8 @@ export function parseFilters(params: RawParams): Filters {
 export const toQuery = (filters: Filters, scope: SearchQuery['scope']): SearchQuery => ({
   text: filters.q,
   kind: filters.kind,
+  // Sections repeat their site's card, so the default view leaves them to the Sections tab and the section pills.
+  kinds: filters.kind || filters.section ? undefined : ['site', 'interaction', 'image'],
   styles: filters.styles.length ? filters.styles : undefined,
   section: filters.section,
   scope,

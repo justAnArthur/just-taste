@@ -1,6 +1,6 @@
 // Search over items: words (vector when an embedder is given, else text match), a look (vector), and filters.
 import { type Item, SearchQuery, type SearchService, type Tags } from '@just-taste/core'
-import { and, eq, isNotNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
 import { item } from './schema/index.ts'
 
@@ -51,6 +51,7 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       const query = SearchQuery.parse(input)
       const filters: (SQL | undefined)[] = [visibleTo(query.scope, viewerId)]
       if (query.kind) filters.push(eq(item.kind, query.kind))
+      if (query.kinds?.length) filters.push(inArray(item.kind, query.kinds))
       if (query.platform) filters.push(eq(item.platform, query.platform))
       if (query.section) filters.push(sql`${item.tags}->>'section' = ${query.section}`)
       if (query.styles?.length) filters.push(sql`jsonb_exists_any(${item.tags}->'styles', ${`{${query.styles.join(',')}}`}::text[])`)

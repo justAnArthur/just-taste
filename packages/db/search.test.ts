@@ -89,3 +89,13 @@ test('pages with a cursor', async () => {
   expect(second.items).toHaveLength(1)
   expect(second.nextCursor).toBeNull()
 })
+
+test('several kinds at once', async () => {
+  const { db, search } = await seeded()
+  await db
+    .insert(schema.item)
+    .values({ id: 'cut', kind: 'section', origin: 'agent', platform: 'web', status: 'published', title: 'Dark hero cut', parentId: 'dark' })
+  const ids = (await search.search({ kinds: ['site'] }, null)).items.map(item => item.id)
+  expect(ids).not.toContain('cut')
+  expect((await search.search({ kinds: ['section'] }, null)).items.map(item => item.id)).toEqual(['cut'])
+})

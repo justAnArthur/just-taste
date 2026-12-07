@@ -6,6 +6,9 @@ import Image from 'next/image'
 export const ratioOf = (item: Pick<Item, 'width' | 'height'>, min = 0.56, max = 1.4) =>
   item.width && item.height ? Math.min(max, Math.max(min, item.height / item.width)) : 0.75
 
+/** Wider than the tile can hold: covering would zoom a strip into a blur, so it is shown whole instead. */
+const isStrip = (item: Pick<Item, 'width' | 'height'>) => !!item.width && !!item.height && item.height / item.width < 0.3
+
 /** A grid tile's share of the viewport, by the masonry's column count. */
 export const TILE_SIZES = '(min-width: 1536px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'
 
@@ -28,7 +31,7 @@ export function ItemImage({ item, className, eager, decorative, sizes }: ItemIma
     src: item.imageUrl,
     // The page's own picture is its largest paint, so it is preloaded; grid tiles above the fold only load early.
     ...(eager && !sizes ? { preload: true } : { loading: eager ? ('eager' as const) : ('lazy' as const) }),
-    className: `block object-cover object-top ${className ?? ''}`,
+    className: `block ${isStrip(item) ? 'object-contain object-center' : 'object-cover object-top'} ${className ?? ''}`,
   }
   if (sizes || !item.width || !item.height) return <Image {...common} alt={alt} fill sizes={sizes ?? '100vw'} />
   return (
