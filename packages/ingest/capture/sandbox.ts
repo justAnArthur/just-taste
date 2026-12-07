@@ -49,6 +49,22 @@ async function must(done: { exitCode: number; stderr(): Promise<string> }, what:
   if (done.exitCode !== 0) throw new Error(`sandbox: ${what} failed: ${(await done.stderr()).slice(-2_000)}`)
 }
 
+type Box = Awaited<ReturnType<typeof import('@vercel/sandbox').Sandbox.getOrCreate>>
+
+/** Chromium's libraries, Playwright and its browser, then a marker: only a finished setup counts. */
+async function setUp(box: Box) {
+  await must(await box.runCommand({ cmd: 'dnf', args: ['install', '-y', ...CHROMIUM_LIBS], sudo: true }), 'installing Chromium libraries')
+  await must(await box.runCommand({ cmd: 'mkdir', args: ['-p', DIR] }), 'mkdir')
+  await must(await box.runCommand({ cmd: 'npm', args: ['init', '-y'], cwd: DIR }), 'npm init')
+  await must(await box.runCommand({ cmd: 'npm', args: ['install', `playwright-core@${PLAYWRIGHT}`], cwd: DIR }), 'installing Playwright')
+  await must(await box.runCommand({ cmd: 'npx', args: ['playwright-core', 'install', 'chromium', 'ffmpeg'], cwd: DIR }), 'installing Chromium')
+  await must(await box.runCommand({ cmd: 'touch', args: [READY] }), 'marking the setup done')
+}
+
+// A persistent sandbox can come back without what onCreate installed (a create that failed halfway, or a reset), so
+// every capture checks for the marker and repairs the setup when it is missing.
+const READY = `${DIR}/.ready-${PLAYWRIGHT}`
+
 export const sandboxCapturer: Capturer = {
   async capture(url, options) {
     const { Sandbox } = await import('@vercel/sandbox')
@@ -59,14 +75,9 @@ export const sandboxCapturer: Capturer = {
       timeout: 10 * 60_000,
       resources: { vcpus: 2 },
       networkPolicy: NETWORK_POLICY,
-      onCreate: async created => {
-        await must(await created.runCommand({ cmd: 'dnf', args: ['install', '-y', ...CHROMIUM_LIBS], sudo: true }), 'installing Chromium libraries')
-        await must(await created.runCommand({ cmd: 'mkdir', args: ['-p', DIR] }), 'mkdir')
-        await must(await created.runCommand({ cmd: 'npm', args: ['init', '-y'], cwd: DIR }), 'npm init')
-        await must(await created.runCommand({ cmd: 'npm', args: ['install', `playwright-core@${PLAYWRIGHT}`], cwd: DIR }), 'installing Playwright')
-        await must(await created.runCommand({ cmd: 'npx', args: ['playwright-core', 'install', 'chromium', 'ffmpeg'], cwd: DIR }), 'installing Chromium')
-      },
+      onCreate: setUp,
     })
+    if ((await sandbox.runCommand({ cmd: 'test', args: ['-f', READY] })).exitCode !== 0) await setUp(sandbox)
     const out = `${DIR}/out-${crypto.randomUUID()}.json`
     await sandbox.writeFiles([{ path: `${DIR}/run.mjs`, content: runnerScript() }])
     const done = await sandbox.runCommand({ cmd: 'node', args: ['run.mjs', url, JSON.stringify(options), out], cwd: DIR })
