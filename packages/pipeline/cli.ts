@@ -58,3 +58,6 @@ switch (command) {
     console.log('usage: bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily')
     process.exitCode = 1
 }
+
+// The database and the gateway client keep handles open; a finished run should end.
+process.exit()
