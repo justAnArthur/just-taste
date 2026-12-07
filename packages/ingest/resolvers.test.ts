@@ -180,6 +180,8 @@ test('robots.txt: our own group wins over *, longest rule wins', () => {
   expect(isAllowed(robots, new URL('https://a.test/'), 'GPTBot')).toBe(false)
   expect(isAllowed('User-agent: *\nDisallow: /*.pdf$', new URL('https://a.test/a.pdf'))).toBe(false)
   expect(isAllowed('User-agent: *\nDisallow:', new URL('https://a.test/a'))).toBe(true)
+  // An empty User-agent line is nobody's group, so `*` still applies to us.
+  expect(isAllowed('User-agent:\nAllow: /\n\nUser-agent: *\nDisallow: /', new URL('https://a.test/a'))).toBe(false)
 })
 
 test('meta tags are read in any attribute order, entities decoded', () => {

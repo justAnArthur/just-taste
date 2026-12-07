@@ -26,7 +26,8 @@ export function rulesFor(robots: string, agent = ROBOT_NAME): Rule[] {
       if (value) current.rules.push({ allow: key === 'allow', pattern: value })
     }
   }
-  const own = groups.filter(group => group.agents.some(name => name !== '*' && agent.toLowerCase().includes(name)))
+  // An empty `User-agent:` names nobody (else every agent would "include" it).
+  const own = groups.filter(group => group.agents.some(name => name && name !== '*' && agent.toLowerCase().includes(name)))
   return (own.length ? own : groups.filter(group => group.agents.includes('*'))).flatMap(group => group.rules)
 }
 
