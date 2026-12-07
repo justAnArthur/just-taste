@@ -1,0 +1,68 @@
+import { expect, test } from 'bun:test'
+import { memoryDb, schema } from './index.ts'
+import { createSearch } from './search.ts'
+
+const unit = (i: number) => Array.from({ length: 1024 }, (_, j) => (j === i ? 1 : 0))
+
+async function seeded() {
+  const db = await memoryDb()
+  const [owner] = await db.insert(schema.user).values({ id: 'u1', name: 'A', email: 'a@x.test' }).returning()
+  const base = { kind: 'site' as const, origin: 'agent' as const, platform: 'web' as const, status: 'published' as const }
+  await db.insert(schema.item).values([
+    {
+      ...base,
+      id: 'dark',
+      title: 'Dark hero',
+      tags: { styles: ['dark'], section: 'hero', motion: [], palette: [], fonts: [], keywords: [] },
+      embeddingImage: unit(0),
+    },
+    {
+      ...base,
+      id: 'near',
+      title: 'Near dark',
+      tags: { styles: ['dark', 'minimal'], motion: [], palette: [], fonts: [], keywords: [] },
+      embeddingImage: unit(0).map((v, j) => (j === 1 ? 0.2 : v)),
+    },
+    {
+      ...base,
+      id: 'far',
+      title: 'Gradient pricing',
+      tags: { styles: ['gradient'], section: 'pricing', motion: [], palette: [], fonts: [], keywords: [] },
+      embeddingImage: unit(5),
+    },
+    { ...base, id: 'draft', title: 'Dark draft', status: 'review' },
+    { ...base, id: 'mine', title: 'My dark pin', origin: 'user', platform: 'pinterest', ownerId: owner.id, visibility: 'private', status: 'published' },
+  ])
+  return { db, search: createSearch(db) }
+}
+
+test('the library shows published public items only; mine shows my saves', async () => {
+  const { search } = await seeded()
+  const library = await search.search({ text: 'dark' }, null)
+  expect(library.items.map(item => item.id).sort()).toEqual(['dark', 'near'])
+  const mine = await search.search({ scope: 'mine' }, 'u1')
+  expect(mine.items.map(item => item.id)).toEqual(['mine'])
+  expect(await search.get('mine', null)).toBeNull()
+  expect((await search.get('mine', 'u1'))?.title).toBe('My dark pin')
+})
+
+test('filters by style and section, and counts facets', async () => {
+  const { search } = await seeded()
+  expect((await search.search({ styles: ['gradient'] }, null)).items.map(item => item.id)).toEqual(['far'])
+  expect((await search.search({ section: 'hero' }, null)).items.map(item => item.id)).toEqual(['dark'])
+  expect(await search.facets('library', null)).toEqual({ styles: { dark: 2, minimal: 1, gradient: 1 }, sections: { hero: 1, pricing: 1 } })
+})
+
+test('similar orders by look', async () => {
+  const { search } = await seeded()
+  expect((await search.similar('dark', null)).map(item => item.id)).toEqual(['near', 'far'])
+})
+
+test('pages with a cursor', async () => {
+  const { search } = await seeded()
+  const first = await search.search({ limit: 2 }, null)
+  expect(first.items).toHaveLength(2)
+  const second = await search.search({ limit: 2, cursor: first.nextCursor ?? undefined }, null)
+  expect(second.items).toHaveLength(1)
+  expect(second.nextCursor).toBeNull()
+})
