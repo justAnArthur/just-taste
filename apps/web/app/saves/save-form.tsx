@@ -3,6 +3,7 @@
 import Button from '@justanarthur/modo-ui/components/actions/button'
 import Input from '@justanarthur/modo-ui/components/inputs/input'
 import Textarea from '@justanarthur/modo-ui/components/inputs/textarea'
+import Image from 'next/image'
 import { type DragEvent, useActionState, useRef, useState } from 'react'
 import type { FormResult } from '../_actions/session.ts'
 import { saveUploadAction, saveUrlAction } from '../_actions/saves.ts'
@@ -84,7 +85,7 @@ export function SaveForm() {
           onDrop={onDrop}
           className={`flex min-h-24 items-center gap-3 rounded-md border border-dashed p-3 transition ${dragging ? 'border-foreground bg-muted' : 'border-border'}`}
         >
-          {preview ? <img src={preview} alt="" className="size-16 rounded object-cover" /> : null}
+          {preview ? <Image src={preview} alt="" width={64} height={64} unoptimized className="size-16 rounded object-cover" /> : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-caption text-muted-foreground">
             <span className="truncate">{file ? file.name : 'Drop an image here, or'}</span>
             <Button type="button" variant="outline" size="compact" className="self-start" onClick={() => picker.current?.click()}>

@@ -2,7 +2,7 @@
 // client's "Load more" alike, so it holds no hooks.
 import type { Item } from '@just-taste/core'
 import Link from 'next/link'
-import { ItemImage, ratioOf } from './media.tsx'
+import { ItemImage, ratioOf, TILE_SIZES } from './media.tsx'
 
 export const PLATFORM_NAMES: Record<Item['platform'], string> = {
   web: 'Web',
@@ -33,7 +33,7 @@ export function ItemCard({ item, eager }: { item: Item; eager?: boolean }) {
       className="group relative mb-3 block break-inside-avoid overflow-hidden rounded-lg bg-muted outline-none ring-border transition hover:ring-1 focus-visible:ring-2 focus-visible:ring-focus-ring"
       style={{ aspectRatio: `1 / ${ratioOf(item)}` }}
     >
-      <ItemImage item={item} eager={eager} decorative />
+      <ItemImage item={item} eager={eager} decorative sizes={TILE_SIZES} />
       <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
         <span className="min-w-0">
           <span className="block truncate text-body weight-medium">{item.title}</span>

@@ -68,8 +68,8 @@ export default async function ItemPage({ params }: Props) {
     <main className="flex flex-col gap-10 px-4 py-6 sm:px-6">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
-          <div className="overflow-hidden rounded-lg bg-muted">
-            <ItemImage item={item} eager className="h-auto" />
+          <div className="relative overflow-hidden rounded-lg bg-muted" style={item.width && item.height ? undefined : { aspectRatio: '4 / 3' }}>
+            <ItemImage item={item} eager />
           </div>
           {item.videoUrl && <video src={item.videoUrl} controls muted loop playsInline className="w-full rounded-lg bg-muted" />}
         </div>

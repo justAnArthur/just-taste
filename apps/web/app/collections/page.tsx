@@ -2,6 +2,7 @@
 import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { db } from '@just-taste/db'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { collectionsOf } from '@/collections'
@@ -28,9 +29,15 @@ export default async function Collections() {
                 href={`/c/${collection.id}`}
                 className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <span className="block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+                <span className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
                   {collection.cover && (
-                    <img src={collection.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top transition group-hover:scale-102" />
+                    <Image
+                      src={collection.cover}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1536px) 16vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                      className="object-cover object-top transition group-hover:scale-102"
+                    />
                   )}
                 </span>
                 <span className="flex items-baseline justify-between gap-2">

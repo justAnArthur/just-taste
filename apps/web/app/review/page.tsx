@@ -8,7 +8,7 @@ import { reviewQueue } from '@/review'
 import { approveAction, rejectAction } from '../_actions/review.ts'
 import { currentViewer } from '../_actions/session.ts'
 import { hostOf } from '../_ui/item-card.tsx'
-import { ItemImage, ratioOf } from '../_ui/media.tsx'
+import { ItemImage, ratioOf, TILE_SIZES } from '../_ui/media.tsx'
 
 export const metadata: Metadata = { title: 'Review' }
 
@@ -29,8 +29,8 @@ export default async function Review() {
           {queue.map(item => (
             <li key={item.id} data-testid="review-item" className="flex flex-col overflow-hidden rounded-lg border border-border">
               {/* Not linked: an item in review isn't visible on its own page until it is published. */}
-              <div className="bg-muted" style={{ aspectRatio: `1 / ${ratioOf(item, 0.56, 0.9)}` }}>
-                <ItemImage item={item} />
+              <div className="relative bg-muted" style={{ aspectRatio: `1 / ${ratioOf(item, 0.56, 0.9)}` }}>
+                <ItemImage item={item} sizes={TILE_SIZES} />
               </div>
               <div className="flex flex-1 flex-col gap-2 p-3">
                 <div className="flex items-baseline justify-between gap-2">
