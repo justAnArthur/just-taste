@@ -8,6 +8,8 @@ const config: NextConfig = {
   transpilePackages: ['@just-taste/core', '@just-taste/db', '@just-taste/ingest', '@just-taste/pipeline'],
   // PGlite (local development and tests) loads its own WebAssembly; don't bundle it.
   serverExternalPackages: ['@electric-sql/pglite', '@electric-sql/pglite-pgvector', 'sharp'],
+  // The curator reads its seed list, rubric and denylist from files next to its code, which tracing can't see.
+  outputFileTracingIncludes: { '/*': ['../../packages/pipeline/data/*'] },
   images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
   experimental: {
     agentUpgrade: false,
