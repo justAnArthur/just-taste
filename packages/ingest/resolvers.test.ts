@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import sharp from 'sharp'
 import { assemble, isAllowed } from './capture/index.ts'
 import { fixture } from './fixtures/index.ts'
-import { isPublicUrl, readMeta } from './http.ts'
+import { assertPublicHost, isPublicUrl, readCapped, readMeta } from './http.ts'
 import { fromUpload, ingest, resolverFor } from './index.ts'
 import { renditions } from './pinterest.ts'
 import { syndicationToken } from './x.ts'
@@ -142,6 +142,32 @@ test('private and local addresses are refused, before any request', async () => 
   await expect(ingest.fromUrl('http://127.0.0.1:5432/')).rejects.toThrow()
   expect(requested).toEqual([])
   expect(isPublicUrl(new URL('https://linear.app/'))).toBe(true)
+})
+
+test('SSRF: odd spellings of private hosts, and names that resolve to private addresses, are refused', async () => {
+  for (const url of [
+    'http://localhost./',
+    'http://[::7f00:1]/',
+    'http://[64:ff9b::a9fe:a9fe]/',
+    'http://224.0.0.1/',
+    'http://198.18.0.1/',
+    'http://0x7f.1/',
+    'http://2130706433/',
+  ])
+    expect(isPublicUrl(new URL(url))).toBe(false)
+  const resolvesTo = (address: string) => async () => [address]
+  await expect(assertPublicHost(new URL('http://127.0.0.1.nip.io/'), resolvesTo('127.0.0.1'))).rejects.toThrow('private address')
+  await expect(assertPublicHost(new URL('http://metadata.example/'), resolvesTo('169.254.169.254'))).rejects.toThrow('private address')
+  await expect(assertPublicHost(new URL('http://v6.example/'), resolvesTo('fd00::1'))).rejects.toThrow('private address')
+  await assertPublicHost(new URL('https://linear.app/'), resolvesTo('76.76.21.21'))
+})
+
+test('a body is refused past its cap, with or without Content-Length', async () => {
+  const stream = () =>
+    new ReadableStream({ start: controller => (controller.enqueue(new Uint8Array(600)), controller.enqueue(new Uint8Array(600)), controller.close()) })
+  await expect(readCapped(new Response(stream()), 1_000)).rejects.toThrow('too large')
+  await expect(readCapped(new Response('x'.repeat(10), { headers: { 'content-length': '5000' } }), 1_000)).rejects.toThrow('too large')
+  expect((await readCapped(new Response(stream()), 2_000)).byteLength).toBe(1_200)
 })
 
 test('robots.txt: our own group wins over *, longest rule wins', () => {

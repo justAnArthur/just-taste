@@ -1,7 +1,7 @@
 // Any other URL: an image served directly is that image; anything else is a page, captured in a browser.
 import type { Captured, Platform, Resolver } from '@just-taste/core'
 import { captureWeb } from './capture/index.ts'
-import { finalUrl, get, getBytes, getText, ogImage, readMeta } from './http.ts'
+import { finalUrl, get, getBytes, getText, ogImage, readCapped, readMeta } from './http.ts'
 import { imageCapture } from './image.ts'
 
 const isHttp = (url: URL) => url.protocol === 'http:' || url.protocol === 'https:'
@@ -13,7 +13,7 @@ export const generic: Resolver = {
     const response = await get(url)
     const type = response.headers.get('content-type') ?? ''
     if (type.startsWith('image/')) {
-      const bytes = new Uint8Array(await response.arrayBuffer())
+      const bytes = await readCapped(response)
       const name = decodeURIComponent(new URL(finalUrl(response)).pathname.split('/').pop() ?? '') || url.hostname
       return imageCapture(bytes, { sourceUrl: url.href, platform: 'other', authorHandle: null, title: name })
     }

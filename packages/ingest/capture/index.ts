@@ -1,6 +1,6 @@
 // A web capture: robots.txt first, then a browser (local Chrome, or a Vercel Sandbox on Vercel), then the images.
 import { type Captured, env, SECTIONS, type Section } from '@just-taste/core'
-import { isPublicUrl, USER_AGENT } from '../http.ts'
+import { assertPublicHost, USER_AGENT } from '../http.ts'
 import { crop, dhash, distinctColours, normalise, palette } from '../image.ts'
 import { localCapturer } from './local.ts'
 import type { PageOptions, RawCapture } from './page.ts'
@@ -29,7 +29,7 @@ export class RobotsDisallowed extends Error {}
 
 export async function captureWeb(url: string, { video = true, using = capturer() }: { video?: boolean; using?: Capturer } = {}): Promise<Captured> {
   const target = new URL(url)
-  if (!isPublicUrl(target)) throw new Error(`refusing to capture ${target.origin}`)
+  await assertPublicHost(target)
   if (!(await mayCapture(target))) throw new RobotsDisallowed(`robots.txt disallows ${url}`)
   const raw = await using.capture(target.href, { userAgent: BROWSER_AGENT, maxHeight: MAX_PAGE_HEIGHT, video })
   return assemble(url, raw)
