@@ -1,0 +1,10 @@
+# A typical robots.txt
+User-agent: *
+Disallow: /private
+Allow: /private/press
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: just-taste-curator
+Disallow: /no-curators

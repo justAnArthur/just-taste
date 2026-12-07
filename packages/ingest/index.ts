@@ -1,9 +1,39 @@
-// Stub: the pipeline agent implements `ingest` (packages/core contracts.ts → Ingest) and the per-platform resolvers here.
-import type { Captured, Ingest } from '@just-taste/core'
+// Ingest: a URL (first matching resolver wins) or an upload → a capture.
+import type { Ingest, Resolver } from '@just-taste/core'
+import { behance } from './behance.ts'
+import { dribbble } from './dribbble.ts'
+import { generic } from './generic.ts'
+import { isPublicUrl } from './http.ts'
+import { imageCapture } from './image.ts'
+import { pinterest } from './pinterest.ts'
+import { x } from './x.ts'
 
-const notYet = (what: string): Promise<Captured> => Promise.reject(new Error(`ingest.${what} is not implemented yet`))
+export { assemble, captureWeb, capturer, type Capturer, RobotsDisallowed, type WebCapture, web } from './web.ts'
+export { isAllowed, rulesFor, runnerScript } from './capture/index.ts'
+export { dhash, forModel, hamming, type Image, imageCapture, normalise, palette } from './image.ts'
+export { getText, isPublicUrl, readMeta, USER_AGENT } from './http.ts'
+
+/** Most specific first: the generic resolver takes anything. */
+export const resolvers: Resolver[] = [x, pinterest, dribbble, behance, generic]
+
+export const resolverFor = (url: URL): Resolver | undefined => resolvers.find(resolver => resolver.matches(url))
 
 export const ingest: Ingest = {
-  fromUrl: () => notYet('fromUrl'),
-  fromUpload: () => notYet('fromUpload'),
+  async fromUrl(input) {
+    const url = new URL(input.trim())
+    if (!isPublicUrl(url)) throw new Error(`can't ingest ${url.protocol}//${url.hostname}`)
+    const resolver = resolverFor(url)
+    if (!resolver) throw new Error(`no resolver for ${url.href}`)
+    return resolver.resolve(url)
+  },
+  fromUpload: (bytes, filename) => fromUpload(bytes, filename),
+}
+
+export function fromUpload(bytes: Uint8Array, filename: string) {
+  const title =
+    filename
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .trim() || 'Upload'
+  return imageCapture(bytes, { sourceUrl: null, platform: 'upload', authorHandle: null, title })
 }
