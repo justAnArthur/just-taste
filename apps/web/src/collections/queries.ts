@@ -1,7 +1,7 @@
 // Collections: a user's named sets of items. Every write is scoped to the owner, so a stranger's id changes nothing.
 import type { Item } from '@just-taste/core'
-import { type Db, schema, toItem } from '@just-taste/db'
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { type Db, schema, toItem, visibleTo } from '@just-taste/db'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 
 const { collection, collectionItem, item } = schema
 
@@ -47,12 +47,13 @@ export async function collectionsOf(db: Db, ownerId: string): Promise<Collection
       name: collection.name,
       ownerId: collection.ownerId,
       visibility: collection.visibility,
-      count: sql<number>`count(${collectionItem.itemId})::int`,
+      count: sql<number>`count(${item.id})::int`,
       cover: sql<string | null>`(array_agg(${item.imageUrl} order by ${collectionItem.createdAt} desc) filter (where ${item.imageUrl} is not null))[1]`,
     })
     .from(collection)
     .leftJoin(collectionItem, eq(collectionItem.collectionId, collection.id))
-    .leftJoin(item, eq(item.id, collectionItem.itemId))
+    // Only items the owner may still see count and give the cover (one can turn private or be rejected after it was added).
+    .leftJoin(item, and(eq(item.id, collectionItem.itemId), visibleTo('all', ownerId)))
     .where(eq(collection.ownerId, ownerId))
     .groupBy(collection.id)
     .orderBy(desc(collection.createdAt))
@@ -68,7 +69,7 @@ export async function getCollection(db: Db, id: string, viewerId: string | null)
 
 /** A collection's items the viewer may see (an item can turn private or be rejected after it was added). */
 export async function itemsOf(db: Db, collectionId: string, viewerId: string | null): Promise<Item[]> {
-  const visible = or(and(eq(item.status, 'published'), eq(item.visibility, 'public')), viewerId ? eq(item.ownerId, viewerId) : sql`false`)
+  const visible = visibleTo('all', viewerId)
   const rows = await db
     .select({ item })
     .from(collectionItem)
@@ -88,6 +89,12 @@ async function owns(db: Db, ownerId: string, collectionId: string) {
 
 export async function addToCollection(db: Db, ownerId: string, collectionId: string, itemId: string): Promise<void> {
   if (!(await owns(db, ownerId, collectionId))) throw new Error('No such collection.')
+  // Only what the owner may see: someone else's save or a rejected capture would show up as the cover.
+  const [visible] = await db
+    .select({ id: item.id })
+    .from(item)
+    .where(and(eq(item.id, itemId), visibleTo('all', ownerId)))
+  if (!visible) throw new Error('No such item.')
   await db.insert(collectionItem).values({ collectionId, itemId }).onConflictDoNothing()
 }
 

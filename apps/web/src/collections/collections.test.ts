@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { memoryDb, schema } from '@just-taste/db'
+import { eq } from 'drizzle-orm'
 import {
   addToCollection,
   collectionsHolding,
@@ -60,6 +61,16 @@ test('a stranger can neither see nor change a private collection', async () => {
   await deleteCollection(db, 'bob', id)
   expect((await getCollection(db, id, 'ann'))?.name).toBe('Mine')
   expect(addToCollection(db, 'bob', id, 'a')).rejects.toThrow('No such collection')
+})
+
+test("someone else's private save can't be added, nor show as a cover or in a count", async () => {
+  const db = await seeded()
+  const id = await createCollection(db, 'ann', 'Mine')
+  expect(addToCollection(db, 'ann', id, 'bobs')).rejects.toThrow('No such item')
+  // An item that turns private after it was added stops counting.
+  await addToCollection(db, 'ann', id, 'a')
+  await db.update(schema.item).set({ ownerId: 'bob', visibility: 'private', imageUrl: '/media/secret.avif' }).where(eq(schema.item.id, 'a'))
+  expect((await collectionsOf(db, 'ann'))[0]).toMatchObject({ count: 0, cover: null })
 })
 
 test('hides items the viewer may not see', async () => {
