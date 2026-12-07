@@ -10,7 +10,7 @@ Saves are private to the user. They get tagged and embedded like the library, so
 
 1. **Check the tools.** Look for `save_design` and `upload_image` (maybe prefixed, for example
    `mcp__just-taste__save_design`). If they are missing, tell the user to run
-   `claude mcp add --transport http just-taste https://just-taste.vercel.app/api/mcp` and stop.
+   `claude mcp add --transport http just-taste https://just-taste-three.vercel.app/api/mcp` and stop.
 2. **A link** (a website, an X post, a Pinterest pin, a Dribbble or Behance shot): call
    `save_design({ url, note })`. Put in `note` why it is worth keeping, in the user's words if they
    gave any ("the pricing table", "colour of the nav").

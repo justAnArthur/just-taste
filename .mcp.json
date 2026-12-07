@@ -2,7 +2,7 @@
   "mcpServers": {
     "just-taste": {
       "type": "http",
-      "url": "https://just-taste.vercel.app/api/mcp"
+      "url": "https://just-taste-three.vercel.app/api/mcp"
     }
   }
 }

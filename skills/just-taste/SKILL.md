@@ -21,10 +21,10 @@ prefix them, for example `mcp__just-taste__search_designs`).
 If they are missing, tell the user once, then carry on:
 
 ```bash
-claude mcp add --transport http just-taste https://just-taste.vercel.app/api/mcp
+claude mcp add --transport http just-taste https://just-taste-three.vercel.app/api/mcp
 ```
 
-Other clients: add `https://just-taste.vercel.app/api/mcp` as a remote (Streamable HTTP) MCP server; it
+Other clients: add `https://just-taste-three.vercel.app/api/mcp` as a remote (Streamable HTTP) MCP server; it
 signs in with OAuth on first use.
 
 **No-library mode.** Without the tools, skip steps 2 and 3. Ask the user for two or three sites or

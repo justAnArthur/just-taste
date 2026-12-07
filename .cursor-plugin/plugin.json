@@ -5,14 +5,14 @@
   "author": {
     "name": "justAnArthur"
   },
-  "homepage": "https://just-taste.vercel.app",
+  "homepage": "https://just-taste-three.vercel.app",
   "repository": "https://github.com/justAnArthur/just-taste",
   "license": "MIT",
   "keywords": ["design", "web-design", "art-direction", "design-references", "landing-page", "frontend", "ui", "mcp", "agent-skills"],
   "skills": "./skills/",
   "mcpServers": {
     "just-taste": {
-      "url": "https://just-taste.vercel.app/api/mcp"
+      "url": "https://just-taste-three.vercel.app/api/mcp"
     }
   }
 }

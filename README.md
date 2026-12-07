@@ -18,11 +18,11 @@ This copies `skills/just-taste` (design from references) and `skills/just-taste-
 
 ### 2. The MCP server
 
-The endpoint is `https://just-taste.vercel.app/api/mcp` (Streamable HTTP, MCP 2026-07-28). Your client signs you in with OAuth the first time and asks you to allow `designs:read` (search the library, your saves and collections) and `designs:write` (save new designs).
+The endpoint is `https://just-taste-three.vercel.app/api/mcp` (Streamable HTTP, MCP 2026-07-28). Your client signs you in with OAuth the first time and asks you to allow `designs:read` (search the library, your saves and collections) and `designs:write` (save new designs).
 
-- **Claude Code:** `claude mcp add --transport http just-taste https://just-taste.vercel.app/api/mcp`
-- **Cursor:** add to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`): `{ "mcpServers": { "just-taste": { "url": "https://just-taste.vercel.app/api/mcp" } } }`
-- **Gemini CLI:** `gemini extensions install https://github.com/justAnArthur/just-taste`, or add `"just-taste": { "httpUrl": "https://just-taste.vercel.app/api/mcp" }` under `mcpServers` in `~/.gemini/settings.json`
+- **Claude Code:** `claude mcp add --transport http just-taste https://just-taste-three.vercel.app/api/mcp`
+- **Cursor:** add to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`): `{ "mcpServers": { "just-taste": { "url": "https://just-taste-three.vercel.app/api/mcp" } } }`
+- **Gemini CLI:** `gemini extensions install https://github.com/justAnArthur/just-taste`, or add `"just-taste": { "httpUrl": "https://just-taste-three.vercel.app/api/mcp" }` under `mcpServers` in `~/.gemini/settings.json`
 - **Any other client:** add a remote MCP server of type HTTP (Streamable HTTP) with that URL; it discovers OAuth from the `401` it gets first.
 
 ### Tools

@@ -4,7 +4,7 @@
   "description": "Your agent designs from real references: it searches the just-taste library of curated websites and sections (and your own saves), looks at the best matches and grounds its art direction in them. Comes with the just-taste MCP server.",
   "mcpServers": {
     "just-taste": {
-      "httpUrl": "https://just-taste.vercel.app/api/mcp"
+      "httpUrl": "https://just-taste-three.vercel.app/api/mcp"
     }
   }
 }
