@@ -26,6 +26,7 @@ export function toItem(row: Row): Item {
     parentId: row.parentId,
     score: row.score,
     imageUrl: row.imageUrl,
+    mobileImageUrl: row.mobileImageUrl,
     videoUrl: row.videoUrl,
     width: row.width,
     height: row.height,

@@ -30,6 +30,7 @@ export const item = pgTable(
     judgeReasons: text('judge_reasons'),
     phash: text('phash'),
     imageUrl: text('image_url'),
+    mobileImageUrl: text('mobile_image_url'),
     videoUrl: text('video_url'),
     width: integer('width'),
     height: integer('height'),

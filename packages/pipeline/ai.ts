@@ -1,6 +1,6 @@
 // The models, through AI Gateway: triage (cheap), the judge, the tagger and the embedder.
 import { type Captured, EMBEDDING_DIMENSIONS, type Embedder, env, type Item, type Judge, type Tagger, Tags, Verdict } from '@just-taste/core'
-import { forModel, type WebCapture } from '@just-taste/ingest'
+import { forModel } from '@just-taste/ingest'
 import { embed, type FilePart, generateText, Output, type TextPart } from 'ai'
 import { z } from 'zod'
 
@@ -13,7 +13,7 @@ const picture = async (bytes: Uint8Array, maxHeight = 2048): Promise<FilePart> =
 
 /** The pictures of a capture a model looks at: the page (or post), and the phone layout when there is one. */
 async function pictures(captured: Captured): Promise<FilePart[]> {
-  const mobile = (captured as WebCapture).mobile
+  const { mobile } = captured
   return [await picture(captured.image.bytes), ...(mobile ? [await picture(mobile.bytes, 1_688)] : [])]
 }
 

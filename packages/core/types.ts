@@ -38,6 +38,8 @@ export const Item = z.object({
   parentId: z.string().nullable(),
   score: z.number().nullable(),
   imageUrl: z.string().nullable(),
+  /** The phone layout of a site (390px wide), when the capture took one. */
+  mobileImageUrl: z.string().nullable(),
   videoUrl: z.string().nullable(),
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
@@ -53,6 +55,8 @@ export interface Captured {
   title: string
   /** The main image (a full-page screenshot, a post's media, the upload), already normalised to WebP. */
   image: { bytes: Uint8Array; width: number; height: number; contentType: string }
+  /** A page capture's phone layout, normalised like `image`. */
+  mobile?: Captured['image']
   video?: { bytes: Uint8Array; contentType: string }
   /** Sections cut from a page capture, each with its own image. */
   sections?: { section: (typeof SECTIONS)[number]; title: string; image: Captured['image'] }[]

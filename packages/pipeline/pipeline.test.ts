@@ -55,6 +55,7 @@ async function capture(url: string, background = '#202020', split = false): Prom
     authorHandle: null,
     title: 'Example',
     image,
+    mobile: image,
     video: { bytes: new Uint8Array([26, 69, 223, 163]), contentType: 'video/webm' },
     sections: [{ section: 'hero', title: 'Hero', image }],
     hints: { fonts: ['Inter'], palette: ['#202020'] },
@@ -95,8 +96,14 @@ test('a site that scores high is published with its sections and media', async (
   expect(site).toMatchObject({ status: 'published', visibility: 'public', origin: 'agent', judgeReasons: 'crisp type' })
   expect(site.publishedAt).toBeInstanceOf(Date)
   expect(site.videoUrl).toBe(`/media/library/${site.id}/scroll.webm`)
+  expect(site.mobileImageUrl).toBe(`/media/library/${site.id}/mobile.webp`)
   expect(items.find(item => item.kind === 'section')).toMatchObject({ parentId: site.id, title: 'Example — Hero', tags: { section: 'hero', styles: ['dark'] } })
-  expect(stored).toEqual([`library/${site.id}/image.webp`, `library/${site.id}/scroll.webm`, `library/${site.id}/0-hero.webp`])
+  expect(stored).toEqual([
+    `library/${site.id}/image.webp`,
+    `library/${site.id}/mobile.webp`,
+    `library/${site.id}/scroll.webm`,
+    `library/${site.id}/0-hero.webp`,
+  ])
   const [candidate] = await db.select().from(schema.candidate)
   expect(candidate).toMatchObject({ status: 'captured', itemId: site.id, attempts: 1 })
 })
@@ -143,7 +150,14 @@ test('saves are private, published, owned and never judged', async () => {
   const db = await memoryDb()
   await db.insert(schema.user).values({ id: 'u1', name: 'A', email: 'a@x.test' })
   const { deps, stored } = fakes(db, 0, {})
-  const captured = { ...(await capture('https://pin.test/1')), platform: 'pinterest' as const, sections: [], video: undefined, authorHandle: 'kent' }
+  const captured = {
+    ...(await capture('https://pin.test/1')),
+    platform: 'pinterest' as const,
+    sections: [],
+    video: undefined,
+    mobile: undefined,
+    authorHandle: 'kent',
+  }
   const saves = createSaves({
     db: async () => db,
     ingest: { fromUrl: async () => captured, fromUpload: async () => ({ ...captured, platform: 'upload', sourceUrl: null }) },

@@ -1,7 +1,7 @@
 // A web capture: robots.txt first, then a browser (local Chrome, or a Vercel Sandbox on Vercel), then the images.
 import { type Captured, env, SECTIONS, type Section } from '@just-taste/core'
 import { isPublicUrl, USER_AGENT } from '../http.ts'
-import { crop, dhash, distinctColours, type Image, normalise, palette } from '../image.ts'
+import { crop, dhash, distinctColours, normalise, palette } from '../image.ts'
 import { localCapturer } from './local.ts'
 import type { PageOptions, RawCapture } from './page.ts'
 import { mayCapture } from './robots.ts'
@@ -13,11 +13,6 @@ export type { RawCapture, SectionRect } from './page.ts'
 
 export interface Capturer {
   capture(url: string, options: PageOptions): Promise<RawCapture>
-}
-
-/** A page capture also keeps the mobile screenshot (Captured has no slot for it yet). */
-export interface WebCapture extends Captured {
-  mobile?: Image
 }
 
 export const MAX_PAGE_HEIGHT = 8_000
@@ -32,7 +27,7 @@ export function capturer(): Capturer {
 
 export class RobotsDisallowed extends Error {}
 
-export async function captureWeb(url: string, { video = true, using = capturer() }: { video?: boolean; using?: Capturer } = {}): Promise<WebCapture> {
+export async function captureWeb(url: string, { video = true, using = capturer() }: { video?: boolean; using?: Capturer } = {}): Promise<Captured> {
   const target = new URL(url)
   if (!isPublicUrl(target)) throw new Error(`refusing to capture ${target.origin}`)
   if (!(await mayCapture(target))) throw new RobotsDisallowed(`robots.txt disallows ${url}`)
@@ -43,7 +38,7 @@ export async function captureWeb(url: string, { video = true, using = capturer()
 const isSection = (value: string): value is Section => (SECTIONS as readonly string[]).includes(value)
 
 /** Turns what the browser saw into a capture: normalised images, section cuts, hints. */
-export async function assemble(sourceUrl: string, raw: RawCapture): Promise<WebCapture> {
+export async function assemble(sourceUrl: string, raw: RawCapture): Promise<Captured> {
   const desktop = new Uint8Array(Buffer.from(raw.desktop, 'base64'))
   const [image, phash, pixels, mobile] = await Promise.all([normalise(desktop), dhash(desktop), palette(desktop), normalise(Buffer.from(raw.mobile, 'base64'))])
   const sections: NonNullable<Captured['sections']> = []

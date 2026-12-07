@@ -1,0 +1,1 @@
+ALTER TABLE "item" ADD COLUMN "mobile_image_url" text;

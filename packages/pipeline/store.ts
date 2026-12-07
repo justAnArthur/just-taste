@@ -36,6 +36,9 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
   const words = lookInWords(tagged)
 
   const imageUrl = await media.put(`${prefix}/image.${extension(captured.image.contentType)}`, captured.image.bytes, captured.image.contentType, access)
+  const mobileImageUrl = captured.mobile
+    ? await media.put(`${prefix}/mobile.${extension(captured.mobile.contentType)}`, captured.mobile.bytes, captured.mobile.contentType, access)
+    : null
   const videoUrl = captured.video ? await media.put(`${prefix}/scroll.webm`, captured.video.bytes, captured.video.contentType, access) : null
   const [embeddingImage, embeddingText] = await Promise.all([embedding.look(captured.image, words), embedding.text(words)])
 
@@ -85,6 +88,7 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
         tags: tagged.tags,
         phash: captured.phash,
         imageUrl,
+        mobileImageUrl,
         videoUrl,
         width: captured.image.width,
         height: captured.image.height,
