@@ -18,3 +18,9 @@ test('the origin: configured, else production host, else branch host, else local
 test('a short secret fails with its name', () => {
   expect(() => env({ BETTER_AUTH_SECRET: 'short' })).toThrow('BETTER_AUTH_SECRET')
 })
+
+test('judge thresholds stay on the 0–10 scale, review at or below publish', () => {
+  expect(() => env({ JUDGE_PUBLISH_AT: '6', JUDGE_REVIEW_AT: '8' })).toThrow('JUDGE_REVIEW_AT')
+  expect(() => env({ JUDGE_PUBLISH_AT: '80' })).toThrow('JUDGE_PUBLISH_AT')
+  expect(env({ JUDGE_PUBLISH_AT: '7', JUDGE_REVIEW_AT: '7' }).JUDGE_REVIEW_AT).toBe(7)
+})
