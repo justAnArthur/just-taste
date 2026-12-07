@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "just-taste": {
+      "type": "http",
+      "url": "https://just-taste.vercel.app/api/mcp"
+    }
+  }
+}

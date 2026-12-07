@@ -1,0 +1,81 @@
+// The OAuth consent page: an MCP client asks for access to your library; allow or deny.
+import { Button } from '@justanarthur/modo-ui'
+import type { Metadata } from 'next'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { auth, viewer } from '@/auth'
+import { describeScope, signedOAuthQuery } from '@/mcp/consent'
+
+export const metadata: Metadata = { title: 'Allow access' }
+
+type Params = Record<string, string | string[] | undefined>
+
+async function decide(formData: FormData) {
+  'use server'
+  const result = await (
+    await auth()
+  ).api.oauth2Consent({
+    body: { accept: formData.get('decision') === 'allow', oauth_query: String(formData.get('oauth_query') ?? '') },
+    headers: await headers(),
+  })
+  redirect(result.url)
+}
+
+async function clientName(clientId: string): Promise<string | null> {
+  try {
+    const client = await (await auth()).api.getOAuthClientPublic({ query: { client_id: clientId }, headers: await headers() })
+    return client.client_name ?? null
+  } catch (error) {
+    console.warn(`consent: unknown client ${clientId}`, error)
+    return null
+  }
+}
+
+export default async function Consent({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams
+  const oauthQuery = signedOAuthQuery(params)
+  const clientId = typeof params.client_id === 'string' ? params.client_id : null
+  const user = await viewer(await headers())
+  if (!oauthQuery || !clientId) {
+    return (
+      <main className="mx-auto flex w-full max-w-sm flex-col gap-2 px-4 py-20">
+        <h1 className="text-title weight-semibold">Nothing to allow</h1>
+        <p className="text-body text-muted-foreground">This page opens when an app asks for access to your just-taste library. Start again from that app.</p>
+      </main>
+    )
+  }
+  if (!user) redirect(`/sign-in?${oauthQuery}`)
+
+  const name = (await clientName(clientId)) ?? 'An app'
+  const scopes = (typeof params.scope === 'string' ? params.scope : '').split(' ').filter(Boolean)
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-20">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-title weight-semibold">Allow {name}?</h1>
+        <p className="text-body text-muted-foreground">
+          {name} wants to use your just-taste library as {user.email}. It will be able to:
+        </p>
+      </div>
+      <ul className="flex flex-col gap-2 text-body">
+        {scopes.map(scope => (
+          <li key={scope} className="flex gap-2">
+            <span aria-hidden className="text-muted-foreground">
+              –
+            </span>
+            {describeScope(scope)}
+          </li>
+        ))}
+      </ul>
+      <form action={decide} className="flex gap-2">
+        <input type="hidden" name="oauth_query" value={oauthQuery} />
+        <Button type="submit" name="decision" value="allow">
+          Allow
+        </Button>
+        <Button type="submit" name="decision" value="deny" variant="outline">
+          Deny
+        </Button>
+      </form>
+      <p className="text-caption text-muted-foreground">Client id: {clientId}</p>
+    </main>
+  )
+}
