@@ -1,4 +1,4 @@
-// Starting the curator: by the daily schedule, or by hand with CRON_SECRET; at most one run per day.
+// Starting the curator: by the schedule (once per occurrence), or by hand with CRON_SECRET (once per day).
 import { env } from '@just-taste/core'
 import { start } from 'workflow/api'
 import { HookConflictError } from 'workflow/errors'
@@ -17,11 +17,13 @@ export function authorised(request: Request, secret = env().CRON_SECRET): boolea
   return !!secret && sameSecret(request.headers.get('authorization') ?? '', `Bearer ${secret}`)
 }
 
-/** Starts the day's run, or finds the one already started: a schedule delivered twice must not curate the same candidates twice. */
-export async function startDailyRun(at = new Date()): Promise<{ runId: string | undefined; duplicate: boolean }> {
-  const day = at.toISOString().slice(0, 10)
+/**
+ * Starts a curator run under `key`, or finds the one already started with it: a schedule occurrence delivered twice
+ * (same execution id) must not curate the same candidates twice, while a fresh invocation gets a fresh run.
+ */
+export async function startRun(key: string): Promise<{ runId: string | undefined; duplicate: boolean }> {
   try {
-    const run = await start(curateWorkflow, [], { hook: { token: `curate:${day}`, minRetention: '2 days', metadata: { day } } })
+    const run = await start(curateWorkflow, [], { hook: { token: `curate:${key}`, minRetention: '2 days', metadata: { key } } })
     return { runId: run.runId, duplicate: false }
   } catch (error) {
     if (HookConflictError.is(error)) return { runId: error.conflictingRunId, duplicate: true }
@@ -32,5 +34,5 @@ export async function startDailyRun(at = new Date()): Promise<{ runId: string | 
 /** A start by hand (an admin, or the CLI against a deployment), with the cron secret. */
 export async function startCurator(request: Request): Promise<Response> {
   if (!authorised(request)) return new Response('Unauthorized', { status: 401 })
-  return Response.json(await startDailyRun())
+  return Response.json(await startRun(`manual:${new Date().toISOString().slice(0, 10)}`))
 }
