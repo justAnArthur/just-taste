@@ -1,1 +1,3 @@
-export default { plugins: { '@unocss/postcss': {} } }
+const config = { plugins: { '@unocss/postcss': {} } }
+
+export default config
