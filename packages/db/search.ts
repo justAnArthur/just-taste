@@ -59,10 +59,10 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
 
       if (query.likeItemId) {
         const [like] = await db.select({ embedding: item.embeddingImage }).from(item).where(eq(item.id, query.likeItemId))
-        if (like?.embedding) {
-          filters.push(isNotNull(item.embeddingImage), sql`${item.id} <> ${query.likeItemId}`)
-          order = sql`${item.embeddingImage} <=> ${vectorLiteral(like.embedding)}::vector`
-        }
+        // Nothing looks like an item we have no look for.
+        if (!like?.embedding) return { items: [], nextCursor: null }
+        filters.push(isNotNull(item.embeddingImage), sql`${item.id} <> ${query.likeItemId}`)
+        order = sql`${item.embeddingImage} <=> ${vectorLiteral(like.embedding)}::vector`
       } else if (query.text) {
         const vector = embedText ? await embedText(query.text) : null
         if (vector) {

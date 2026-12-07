@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
+    "allowJs": true,
     "incremental": true,
     "types": ["bun"],
     "plugins": [{ "name": "next" }],

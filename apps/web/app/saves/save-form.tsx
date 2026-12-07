@@ -7,8 +7,8 @@ import { type DragEvent, useActionState, useRef, useState } from 'react'
 import type { FormResult } from '../_actions/session.ts'
 import { saveUploadAction, saveUrlAction } from '../_actions/saves.ts'
 
-/** Server actions take 1 MB by default (next.config's serverActions.bodySizeLimit). */
-const MAX_UPLOAD = 1024 * 1024
+/** next.config.ts raises the server action body limit to 10 MB. */
+const MAX_UPLOAD = 10 * 1024 * 1024
 
 function Result({ result, done }: { result: FormResult; done: string }) {
   if (result.error)
@@ -106,7 +106,7 @@ export function SaveForm() {
         <div className="flex items-center justify-between gap-2">
           {tooBig ? (
             <p role="alert" className="text-caption text-destructive">
-              That image is over 1 MB; save it from its link instead.
+              That image is over 10 MB; save it from its link instead.
             </p>
           ) : (
             <Result result={uploadResult} done="Saved. It’s at the top of your saves." />
