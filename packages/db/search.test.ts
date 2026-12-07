@@ -58,6 +58,29 @@ test('similar orders by look', async () => {
   expect((await search.similar('dark', null)).map(item => item.id)).toEqual(['near', 'far'])
 })
 
+test("someone else's save can't be the look a search orders by", async () => {
+  const { db, search } = await seeded()
+  await db.insert(schema.item).values({
+    id: 'secret',
+    kind: 'image',
+    origin: 'user',
+    platform: 'upload',
+    title: 'Private look',
+    ownerId: 'u1',
+    visibility: 'private',
+    status: 'published',
+    embeddingImage: unit(5),
+  })
+  expect(await search.similar('secret', null)).toEqual([])
+  expect((await search.search({ likeItemId: 'secret' }, 'u2')).items).toEqual([])
+  expect((await search.similar('secret', 'u1')).map(item => item.id)).toEqual(['far', 'dark', 'near'])
+})
+
+test('a negative cursor starts at the first page', async () => {
+  const { search } = await seeded()
+  expect((await search.search({ cursor: '-5' }, null)).items).toHaveLength(3)
+})
+
 test('pages with a cursor', async () => {
   const { search } = await seeded()
   const first = await search.search({ limit: 2 }, null)

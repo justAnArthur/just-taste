@@ -35,7 +35,7 @@ export function toItem(row: Row): Item {
 }
 
 /** Who may see what: published public items, and the viewer's own saves. */
-function visibleTo(scope: SearchQuery['scope'], viewerId: string | null): SQL | undefined {
+export function visibleTo(scope: SearchQuery['scope'], viewerId: string | null): SQL | undefined {
   const library = and(eq(item.status, 'published'), eq(item.visibility, 'public'))
   const mine = viewerId ? eq(item.ownerId, viewerId) : sql`false`
   if (scope === 'mine') return mine
@@ -56,10 +56,14 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       if (query.styles?.length) filters.push(sql`jsonb_exists_any(${item.tags}->'styles', ${`{${query.styles.join(',')}}`}::text[])`)
 
       let order: SQL = sql`${item.createdAt} desc, ${item.id} desc`
-      const offset = query.cursor ? Number.parseInt(query.cursor, 10) || 0 : 0
+      const offset = query.cursor ? Math.max(0, Number.parseInt(query.cursor, 10) || 0) : 0
 
       if (query.likeItemId) {
-        const [like] = await db.select({ embedding: item.embeddingImage }).from(item).where(eq(item.id, query.likeItemId))
+        // Only a look the viewer may see: someone else's save must not steer the order (that would describe it).
+        const [like] = await db
+          .select({ embedding: item.embeddingImage })
+          .from(item)
+          .where(and(eq(item.id, query.likeItemId), visibleTo('all', viewerId)))
         // Nothing looks like an item we have no look for.
         if (!like?.embedding) return { items: [], nextCursor: null }
         filters.push(isNotNull(item.embeddingImage), sql`${item.id} <> ${query.likeItemId}`)
