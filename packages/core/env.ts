@@ -43,6 +43,8 @@ export const Env = z.object({
   /** Scores at or above publish; between review and publish wait for review; below review are rejected. */
   JUDGE_PUBLISH_AT: z.coerce.number().default(8),
   JUDGE_REVIEW_AT: z.coerce.number().default(6),
+  /** Where web pages are captured: this machine's Chrome, or a Vercel Sandbox. Unset: a sandbox on Vercel, else local. */
+  CAPTURER: z.enum(['local', 'sandbox']).optional(),
   /** Protects the scheduled pipeline route. */
   CRON_SECRET: secret.optional(),
   /** Turns on the end-to-end tests' sign-in (POST /api/auth/test/sign-in with this secret). Never honoured in production. */

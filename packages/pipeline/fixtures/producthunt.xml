@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Product Hunt</title>
+<entry><title>Glow</title><link rel="alternate" type="text/html" href="https://www.producthunt.com/products/glow"/>
+<content type="html">&lt;p&gt;Lighting for your desk&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://www.producthunt.com/r/p/123&quot;&gt;Link&lt;/a&gt;&lt;/p&gt;</content></entry>
+</feed>

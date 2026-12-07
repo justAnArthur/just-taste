@@ -11,6 +11,9 @@
     ".": "./index.ts"
   },
   "dependencies": {
-    "@just-taste/core": "workspace:*"
+    "@just-taste/core": "workspace:*",
+    "@vercel/sandbox": "5.2.0",
+    "playwright-core": "1.65.2",
+    "sharp": "0.35.6"
   }
 }

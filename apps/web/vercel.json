@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "schedules": {
+    "curate-daily": { "schedule": "0 4 * * *", "path": "/api/cron", "requestMethod": "GET" }
+  }
+}
