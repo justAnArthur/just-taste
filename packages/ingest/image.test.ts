@@ -48,5 +48,5 @@ test('crop cuts a rectangle and refuses one outside the image', async () => {
   expect([cut.width, cut.height]).toEqual([1440, 600])
   const clipped = await crop(page, { x: 0, y: 2800, width: 1440, height: 600 })
   expect(clipped.height).toBe(200)
-  expect(crop(page, { x: 0, y: 2995, width: 1440, height: 600 })).rejects.toThrow()
+  await expect(crop(page, { x: 0, y: 2995, width: 1440, height: 600 })).rejects.toThrow()
 })

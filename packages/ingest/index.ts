@@ -10,8 +10,9 @@ import { x } from './x.ts'
 
 export { assemble, captureWeb, capturer, type Capturer, RobotsDisallowed, type WebCapture, web } from './web.ts'
 export { isAllowed, rulesFor, runnerScript } from './capture/index.ts'
+export { mayCapture } from './capture/robots.ts'
 export { dhash, forModel, hamming, type Image, imageCapture, normalise, palette } from './image.ts'
-export { getText, isPublicUrl, readMeta, USER_AGENT } from './http.ts'
+export { decodeEntities, followRedirects, getText, isPublicUrl, readMeta, USER_AGENT } from './http.ts'
 
 /** Most specific first: the generic resolver takes anything. */
 export const resolvers: Resolver[] = [x, pinterest, dribbble, behance, generic]

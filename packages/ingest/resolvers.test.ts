@@ -140,7 +140,7 @@ test('private and local addresses are refused, before any request', async () => 
   await serve({})
   for (const url of ['http://localhost:3000/', 'http://169.254.169.254/latest/meta-data', 'http://10.0.0.8/', 'http://[::1]/', 'file:///etc/passwd'])
     expect(isPublicUrl(new URL(url))).toBe(false)
-  expect(ingest.fromUrl('http://127.0.0.1:5432/')).rejects.toThrow()
+  await expect(ingest.fromUrl('http://127.0.0.1:5432/')).rejects.toThrow()
   expect(requested).toEqual([])
   expect(isPublicUrl(new URL('https://linear.app/'))).toBe(true)
 })
