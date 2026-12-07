@@ -2,7 +2,7 @@
 import { type Captured, env, type Item, type Judge, type MediaStore, type Tagger } from '@just-taste/core'
 import { type Db, db as openDb, schema, toItem } from '@just-taste/db'
 import { captureWeb, RobotsDisallowed } from '@just-taste/ingest'
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm'
 import { judge, tagger, triage, type Triage } from './ai.ts'
 import { defaultRubric } from './data/index.ts'
 import { normalizeUrl } from './discover.ts'
@@ -149,12 +149,16 @@ export async function curateOne(url: string, deps?: CurateDeps): Promise<Outcome
   }
 }
 
-/** The next candidates to curate: pending ones, oldest first. */
+/** A run spends up to three attempts on a failing candidate; it gets one more day's run before it is given up. */
+export const MAX_ATTEMPTS = 6
+
+/** The next candidates to curate: pending ones, oldest first, then failed ones that still have attempts left. */
 export async function pendingCandidates(db: Db, limit: number): Promise<{ id: string; url: string }[]> {
+  const { status, attempts, createdAt } = schema.candidate
   return db
     .select({ id: schema.candidate.id, url: schema.candidate.url })
     .from(schema.candidate)
-    .where(eq(schema.candidate.status, 'pending'))
-    .orderBy(schema.candidate.createdAt)
+    .where(or(eq(status, 'pending'), and(eq(status, 'failed'), lt(attempts, MAX_ATTEMPTS))))
+    .orderBy(sql`${status} = 'failed'`, createdAt)
     .limit(limit)
 }

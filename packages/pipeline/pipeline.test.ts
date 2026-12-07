@@ -7,7 +7,7 @@ import { memoryDb, schema } from '@just-taste/db'
 import { dhash, normalise } from '@just-taste/ingest'
 import { eq } from 'drizzle-orm'
 import sharp from 'sharp'
-import { type CurateDeps, curateOne, decide, findDuplicate } from './curate.ts'
+import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendingCandidates } from './curate.ts'
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
 import { pruneSections } from './store.ts'
@@ -227,4 +227,15 @@ test('pruning removes stored sections that are strips, blank, or copies of the f
   ])
   const left = await db.select({ id: schema.item.id }).from(schema.item).where(eq(schema.item.parentId, 'site'))
   expect(left.map(row => row.id)).toEqual(['pricing'])
+})
+
+test('failed candidates come back after the pending ones until their attempts run out', async () => {
+  const db = await memoryDb()
+  await db.insert(schema.candidate).values([
+    { url: 'https://failed.example/', normalized: 'failed.example', discoveredFrom: 'seed', status: 'failed', attempts: 3 },
+    { url: 'https://spent.example/', normalized: 'spent.example', discoveredFrom: 'seed', status: 'failed', attempts: MAX_ATTEMPTS },
+    { url: 'https://new.example/', normalized: 'new.example', discoveredFrom: 'seed' },
+    { url: 'https://done.example/', normalized: 'done.example', discoveredFrom: 'seed', status: 'captured' },
+  ])
+  expect((await pendingCandidates(db, 10)).map(candidate => candidate.url)).toEqual(['https://new.example/', 'https://failed.example/'])
 })
