@@ -1,0 +1,3 @@
+# Next writes these; they are rebuilt on every dev or build.
+/.swc
+/next-env.d.ts
