@@ -4,6 +4,7 @@ import { env, type Env } from '@just-taste/core'
 import { type Db, db, schema } from '@just-taste/db'
 import { betterAuth } from 'better-auth'
 import { authOptions } from './options.ts'
+import { testSignInFor } from './test-sign-in.ts'
 
 export { MCP_SCOPES } from './options.ts'
 
@@ -21,8 +22,10 @@ async function sendMagicLink(e: Env, email: string, url: string): Promise<void> 
 }
 
 export function createAuth(database: Db, e: Env = env()) {
+  const options = authOptions(e, (email, url) => sendMagicLink(e, email, url))
   return betterAuth({
-    ...authOptions(e, (email, url) => sendMagicLink(e, email, url)),
+    ...options,
+    plugins: [...options.plugins, ...testSignInFor(e)],
     database: drizzleAdapter(database, { provider: 'pg', schema }),
   })
 }
