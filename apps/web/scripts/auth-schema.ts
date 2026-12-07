@@ -2,7 +2,7 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { env } from '@just-taste/core'
 import { betterAuth } from 'better-auth'
-import { authOptions } from '../src/auth/options.ts'
+import { authOptions } from '../src/auth/index.ts'
 
 export const auth = betterAuth({
   ...authOptions(env(), async () => {}),

@@ -6,7 +6,7 @@ import { betterAuth } from 'better-auth'
 import { authOptions } from './options.ts'
 import { testSignInFor } from './test-sign-in.ts'
 
-export { MCP_SCOPES } from './options.ts'
+export { authOptions, MCP_SCOPES } from './options.ts'
 
 async function sendMagicLink(e: Env, email: string, url: string): Promise<void> {
   if (!e.RESEND_API_KEY) {

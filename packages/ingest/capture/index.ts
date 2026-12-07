@@ -7,7 +7,7 @@ import type { PageOptions, RawCapture } from './page.ts'
 import { mayCapture } from './robots.ts'
 import { sandboxCapturer } from './sandbox.ts'
 
-export { isAllowed, rulesFor } from './robots.ts'
+export { isAllowed, mayCapture, rulesFor } from './robots.ts'
 export { runnerScript } from './sandbox.ts'
 export type { RawCapture, SectionRect } from './page.ts'
 

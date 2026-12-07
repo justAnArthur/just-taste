@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import sharp from 'sharp'
 import { assemble } from './capture/index.ts'
-import { isAllowed } from './capture/robots.ts'
+import { isAllowed } from './capture/index.ts'
 import { fixture } from './fixtures/index.ts'
 import { isPublicUrl, readMeta } from './http.ts'
 import { fromUpload, ingest, resolverFor } from './index.ts'

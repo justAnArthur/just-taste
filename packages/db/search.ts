@@ -2,7 +2,7 @@
 import { type Item, SearchQuery, type SearchService, type Tags } from '@just-taste/core'
 import { and, eq, isNotNull, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
-import { item } from './schema/library.ts'
+import { item } from './schema/index.ts'
 
 /** Turns words into a vector in the image space, so text can find a look. Optional: without it, words match text. */
 export type EmbedText = (text: string) => Promise<number[]>
