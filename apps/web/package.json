@@ -26,6 +26,7 @@
     "@justanarthur/modo-ui": "2.10.1",
     "@modelcontextprotocol/server": "2.4.0",
     "@vercel/blob": "2.9.0",
+    "@vercel/schedules": "0.0.3",
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "next": "16.5.0",

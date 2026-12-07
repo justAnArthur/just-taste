@@ -1,4 +1,4 @@
-// Starting the curator: authorised by CRON_SECRET, at most one run per day.
+// Starting the curator: by the daily schedule, or by hand with CRON_SECRET; at most one run per day.
 import { env } from '@just-taste/core'
 import { start } from 'workflow/api'
 import { HookConflictError } from 'workflow/errors'
@@ -17,15 +17,20 @@ export function authorised(request: Request, secret = env().CRON_SECRET): boolea
   return !!secret && sameSecret(request.headers.get('authorization') ?? '', `Bearer ${secret}`)
 }
 
-export async function startCurator(request: Request): Promise<Response> {
-  if (!authorised(request)) return new Response('Unauthorized', { status: 401 })
-  const day = new Date().toISOString().slice(0, 10)
+/** Starts the day's run, or finds the one already started: a schedule delivered twice must not curate the same candidates twice. */
+export async function startDailyRun(at = new Date()): Promise<{ runId: string | undefined; duplicate: boolean }> {
+  const day = at.toISOString().slice(0, 10)
   try {
-    // One run per day: a schedule delivered twice must not curate the same candidates twice.
     const run = await start(curateWorkflow, [], { hook: { token: `curate:${day}`, minRetention: '2 days', metadata: { day } } })
-    return Response.json({ runId: run.runId, duplicate: false })
+    return { runId: run.runId, duplicate: false }
   } catch (error) {
-    if (HookConflictError.is(error)) return Response.json({ runId: error.conflictingRunId, duplicate: true })
+    if (HookConflictError.is(error)) return { runId: error.conflictingRunId, duplicate: true }
     throw error
   }
+}
+
+/** A start by hand (an admin, or the CLI against a deployment), with the cron secret. */
+export async function startCurator(request: Request): Promise<Response> {
+  if (!authorised(request)) return new Response('Unauthorized', { status: 401 })
+  return Response.json(await startDailyRun())
 }

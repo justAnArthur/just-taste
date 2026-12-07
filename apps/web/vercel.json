@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "functions": {
+    "app/api/cron/route.ts": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
   "schedules": {
-    "curate-daily": { "schedule": "0 4 * * *", "path": "/api/cron", "requestMethod": "GET" }
+    "curate-daily": { "schedule": "0 4 * * *", "function": "api/cron" }
   }
 }
