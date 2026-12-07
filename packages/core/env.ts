@@ -45,6 +45,8 @@ export const Env = z.object({
   JUDGE_REVIEW_AT: z.coerce.number().default(6),
   /** Protects the scheduled pipeline route. */
   CRON_SECRET: secret.optional(),
+  /** Turns on the end-to-end tests' sign-in (POST /api/auth/test/sign-in with this secret). Never honoured in production. */
+  TEST_SIGN_IN_SECRET: secret.optional(),
 })
 export type Env = z.infer<typeof Env>
 

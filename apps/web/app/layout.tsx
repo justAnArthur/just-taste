@@ -1,16 +1,22 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { currentViewer } from './_actions/session.ts'
+import { Header } from './_ui/header.tsx'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'just-taste',
+  title: { default: 'just-taste', template: '%s · just-taste' },
   description: 'A design reference library an agent keeps filling with good websites, sections and interactions, plus your own saves.',
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await currentViewer()
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-background text-foreground font-sans antialiased">{children}</body>
+      <body className="min-h-dvh bg-background text-foreground font-sans antialiased">
+        <Header user={user} />
+        {children}
+      </body>
     </html>
   )
 }
