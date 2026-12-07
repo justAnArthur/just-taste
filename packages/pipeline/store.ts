@@ -1,7 +1,11 @@
 // Writing a capture as items: the media to the store, then the item and its sections in one transaction.
 import type { Captured, Item, MediaStore, Origin, Status, Tags, Visibility } from '@just-taste/core'
 import { type Db, schema, toItem } from '@just-taste/db'
+import { readFile } from 'node:fs/promises'
+import { crop, dhash, rejectSection } from '@just-taste/ingest'
+import { asc, eq } from 'drizzle-orm'
 import { embedLook, embedText, lookInWords } from './ai.ts'
+import { localMediaRoot, mediaPath } from './media.ts'
 
 export interface Tagged {
   title: string
@@ -140,4 +144,43 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
     })
     .returning()
   return toItem(row!)
+}
+
+/** Reads stored media back: a local `/media/<key>` file, or any https URL (Blob). */
+export async function readMedia(url: string, root = localMediaRoot()): Promise<Uint8Array> {
+  if (url.startsWith('/media/')) {
+    const path = mediaPath(root, url.slice('/media/'.length))
+    if (!path) throw new Error(`bad media path: ${url}`)
+    return new Uint8Array(await readFile(path))
+  }
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`${url}: ${response.status}`)
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+/**
+ * Removes stored sections that new captures would no longer keep (thin strips, blanks, near copies of their site's first
+ * screen or of an earlier section), so the library catches up with the capture rules.
+ */
+export async function pruneSections(db: Db, read: (url: string) => Promise<Uint8Array> = readMedia) {
+  const removed: { id: string; title: string; reason: string }[] = []
+  const sites = await db.select().from(schema.item).where(eq(schema.item.kind, 'site'))
+  for (const site of sites) {
+    const sections = await db.select().from(schema.item).where(eq(schema.item.parentId, site.id)).orderBy(asc(schema.item.createdAt), asc(schema.item.title))
+    if (!sections.length || !site.imageUrl) continue
+    const firstScreen = await crop(await read(site.imageUrl), { x: 0, y: 0, width: site.width ?? 1440, height: 900 })
+    const seen = [await dhash(firstScreen.bytes)]
+    for (const section of sections) {
+      if (!section.imageUrl || !section.width || !section.height) continue
+      const bytes = await read(section.imageUrl)
+      const verdict = await rejectSection({ bytes, width: section.width, height: section.height, contentType: 'image/webp' }, seen)
+      if ('hash' in verdict) {
+        seen.push(verdict.hash)
+        continue
+      }
+      await db.delete(schema.item).where(eq(schema.item.id, section.id))
+      removed.push({ id: section.id, title: `${site.title} · ${section.title}`, reason: verdict.reason })
+    }
+  }
+  return removed
 }

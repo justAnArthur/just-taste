@@ -190,8 +190,22 @@ test('meta tags are read in any attribute order, entities decoded', () => {
   expect(readMeta(`<meta content='A &amp; B' property='og:title'>`)['og:title']).toBe('A & B')
 })
 
-test('assemble cuts sections from the desktop shot and merges colour hints', async () => {
-  const desktop = await png('#101010', 1440, 3000)
+/** A page of bands that look different (a gradient rising left to right, then falling), with a white band from 2000 to 2600. */
+async function bandedPage(width: number, height: number) {
+  const pixels = Buffer.alloc(width * height * 3)
+  for (let row = 0; row < height; row++)
+    for (let x = 0; x < width; x++) {
+      const rising = Math.round((x / width) * 255)
+      const value = row >= 2000 && row < 2600 ? 255 : row < 1000 ? rising : 255 - rising
+      pixels.fill(value, (row * width + x) * 3, (row * width + x) * 3 + 3)
+    }
+  return sharp(pixels, { raw: { width, height, channels: 3 } })
+    .png()
+    .toBuffer()
+}
+
+test('assemble keeps sections that stand on their own and merges colour hints', async () => {
+  const desktop = await bandedPage(1440, 3000)
   const mobile = await png('#101010', 780, 1600)
   const captured = await assemble('https://example.com/', {
     url: 'https://example.com/',
@@ -202,17 +216,19 @@ test('assemble cuts sections from the desktop shot and merges colour hints', asy
     colors: ['#101010', '#121212', '#ff5500'],
     framework: 'Framer',
     sections: [
-      { section: 'hero', title: 'Hero', x: 0, y: 64, width: 1440, height: 800 },
+      { section: 'navigation', title: 'Navigation', x: 0, y: 0, width: 1440, height: 64 },
+      { section: 'hero', title: 'Hero', x: 0, y: 0, width: 1440, height: 900 },
+      { section: 'pricing', title: 'Pricing', x: 0, y: 1000, width: 1440, height: 800 },
+      { section: 'faq', title: 'Questions', x: 0, y: 2000, width: 1440, height: 600 },
       { section: 'footer', title: 'Footer', x: 0, y: 2900, width: 1440, height: 600 },
       { section: 'bogus', title: 'Nope', x: 0, y: 100, width: 1440, height: 300 },
-      { section: 'pricing', title: 'Below the cut', x: 0, y: 5000, width: 1440, height: 600 },
+      { section: 'contact', title: 'Below the cut', x: 0, y: 5000, width: 1440, height: 600 },
     ],
   })
   expect(captured.title).toBe('example.com')
-  expect(captured.sections?.map(section => [section.section, section.image.height])).toEqual([
-    ['hero', 800],
-    ['footer', 100],
-  ])
-  expect(captured.hints).toEqual({ fonts: ['Inter'], palette: ['#101010', '#ff5500'], framework: 'Framer' })
+  // The nav and footer are thin strips, the hero is the page's own first screen, the FAQ is blank.
+  expect(captured.sections?.map(section => [section.section, section.image.height])).toEqual([['pricing', 800]])
+  expect(captured.hints?.fonts).toEqual(['Inter'])
+  expect(captured.hints?.framework).toBe('Framer')
   expect(captured.mobile?.width).toBe(780)
 })

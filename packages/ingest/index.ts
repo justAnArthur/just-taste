@@ -9,8 +9,8 @@ import { pinterest } from './pinterest.ts'
 import { x } from './x.ts'
 
 export { assemble, captureWeb, capturer, type Capturer, RobotsDisallowed, web } from './web.ts'
-export { isAllowed, mayCapture, rulesFor, runnerScript } from './capture/index.ts'
-export { dhash, forModel, hamming, type Image, imageCapture, normalise, palette } from './image.ts'
+export { isAllowed, mayCapture, rejectSection, rulesFor, runnerScript } from './capture/index.ts'
+export { crop, dhash, forModel, hamming, type Image, imageCapture, isBlank, normalise, palette } from './image.ts'
 export { decodeEntities, followRedirects, getText, isPublicUrl, readCapped, readMeta, USER_AGENT } from './http.ts'
 
 /** Most specific first: the generic resolver takes anything. */

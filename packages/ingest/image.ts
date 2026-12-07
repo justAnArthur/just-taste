@@ -83,6 +83,12 @@ export async function crop(bytes: Uint8Array, rect: { x: number; y: number; widt
   return normalise(new Uint8Array(await open(bytes).extract({ left, top, width, height }).png().toBuffer()))
 }
 
+/** Nearly one flat colour: an empty area, or a section that hadn't rendered when the screenshot was taken. */
+export async function isBlank(bytes: Uint8Array): Promise<boolean> {
+  const { channels } = await open(bytes).stats()
+  return Math.max(...channels.slice(0, 3).map(channel => channel.stdev)) < 6
+}
+
 /** A capture of a single image (a post's media, an upload, a direct image URL). */
 export async function imageCapture(bytes: Uint8Array, source: Pick<Captured, 'sourceUrl' | 'platform' | 'authorHandle' | 'title'>): Promise<Captured> {
   const [image, phash, colours] = await Promise.all([normalise(bytes), dhash(bytes), palette(bytes)])

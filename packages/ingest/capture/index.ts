@@ -1,7 +1,7 @@
 // A web capture: robots.txt first, then a browser (local Chrome, or a Vercel Sandbox on Vercel), then the images.
 import { type Captured, env, SECTIONS, type Section } from '@just-taste/core'
 import { assertPublicHost, USER_AGENT } from '../http.ts'
-import { crop, dhash, distinctColours, normalise, palette } from '../image.ts'
+import { crop, dhash, distinctColours, hamming, isBlank, normalise, palette } from '../image.ts'
 import { localCapturer } from './local.ts'
 import type { PageOptions, RawCapture } from './page.ts'
 import { mayCapture } from './robots.ts'
@@ -37,15 +37,36 @@ export async function captureWeb(url: string, { video = true, using = capturer()
 
 const isSection = (value: string): value is Section => (SECTIONS as readonly string[]).includes(value)
 
+/** A section must read as a card on its own: no thinner than 4:1 (a nav bar is a strip that tiles zoom into a blur). */
+export const MIN_SECTION_RATIO = 0.25
+/** Sections within this many dHash bits of the page's first screen, or of a kept section, show nothing new. */
+export const DUPLICATE_BITS = 10
+
+/** Why a cut section isn't worth keeping, or null to keep it. */
+export async function rejectSection(cut: Captured['image'], seen: string[]): Promise<{ reason: string } | { hash: string }> {
+  if (cut.height / cut.width < MIN_SECTION_RATIO) return { reason: 'a thin strip' }
+  if (await isBlank(cut.bytes)) return { reason: 'blank' }
+  const hash = await dhash(cut.bytes)
+  if (seen.some(other => hamming(hash, other) <= DUPLICATE_BITS)) return { reason: 'a duplicate of the page or another section' }
+  return { hash }
+}
+
 /** Turns what the browser saw into a capture: normalised images, section cuts, hints. */
 export async function assemble(sourceUrl: string, raw: RawCapture): Promise<Captured> {
   const desktop = new Uint8Array(Buffer.from(raw.desktop, 'base64'))
   const [image, phash, pixels, mobile] = await Promise.all([normalise(desktop), dhash(desktop), palette(desktop), normalise(Buffer.from(raw.mobile, 'base64'))])
+  // The site's own card shows its first screen, so a hero that looks the same adds nothing.
+  const firstScreen = await crop(desktop, { x: 0, y: 0, width: 1440, height: 900 })
+  const seen = [await dhash(firstScreen.bytes)]
   const sections: NonNullable<Captured['sections']> = []
   for (const rect of raw.sections) {
     if (!isSection(rect.section) || rect.y >= image.height - 40) continue
     try {
-      sections.push({ section: rect.section, title: rect.title, image: await crop(desktop, rect) })
+      const cut = await crop(desktop, rect)
+      const verdict = await rejectSection(cut, seen)
+      if ('reason' in verdict) continue
+      seen.push(verdict.hash)
+      sections.push({ section: rect.section, title: rect.title, image: cut })
     } catch (error) {
       console.warn(`skipped the ${rect.section} of ${sourceUrl}: ${(error as Error).message}`)
     }

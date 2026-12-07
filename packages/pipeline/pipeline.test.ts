@@ -10,6 +10,7 @@ import sharp from 'sharp'
 import { type CurateDeps, curateOne, decide, findDuplicate } from './curate.ts'
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
+import { pruneSections } from './store.ts'
 
 test('media keys can never leave the media folder', () => {
   const root = '/srv/app/.blob'
@@ -180,4 +181,50 @@ test('saves are private, published, owned and never judged', async () => {
   const [row] = await db.select().from(schema.item).where(eq(schema.item.id, item.id))
   expect(row!.note).toBe('for the hero')
   expect((await saves.saveUpload('u1', new Uint8Array(), 'x.png')).platform).toBe('upload')
+})
+
+/** Two gradients: one rising left to right, one falling, so their dHashes are far apart. */
+const gradient = (width: number, height: number, rising: boolean) => {
+  const pixels = Buffer.alloc(width * height * 3)
+  for (let i = 0; i < width * height; i++) {
+    const x = i % width
+    pixels.fill(Math.round(((rising ? x : width - 1 - x) / width) * 255), i * 3, i * 3 + 3)
+  }
+  return sharp(pixels, { raw: { width, height, channels: 3 } })
+    .webp({ lossless: true })
+    .toBuffer()
+}
+
+test('pruning removes stored sections that are strips, blank, or copies of the first screen, and keeps the rest', async () => {
+  const db = await memoryDb()
+  const files: Record<string, Uint8Array> = {
+    '/media/site.webp': new Uint8Array(await gradient(1440, 2000, true)),
+    '/media/nav.webp': new Uint8Array(await gradient(1440, 64, false)),
+    '/media/hero.webp': new Uint8Array(await gradient(1440, 900, true)),
+    '/media/blank.webp': new Uint8Array(
+      await sharp({ create: { width: 1440, height: 600, channels: 3, background: '#ffffff' } })
+        .webp()
+        .toBuffer(),
+    ),
+    '/media/pricing.webp': new Uint8Array(await gradient(1440, 700, false)),
+  }
+  const base = { origin: 'agent' as const, platform: 'web' as const, status: 'published' as const }
+  await db.insert(schema.item).values({ ...base, id: 'site', kind: 'site', title: 'Site', imageUrl: '/media/site.webp', width: 1440, height: 2000 })
+  const sections = [
+    ['nav', 'Navigation', 64],
+    ['hero', 'Hero', 900],
+    ['blank', 'Questions', 600],
+    ['pricing', 'Pricing', 700],
+  ] as const
+  for (const [id, title, height] of sections)
+    await db.insert(schema.item).values({ ...base, id, kind: 'section', title, parentId: 'site', imageUrl: `/media/${id}.webp`, width: 1440, height })
+
+  const removed = await pruneSections(db, async url => files[url]!)
+  expect(removed.map(({ id, reason }) => [id, reason]).sort()).toEqual([
+    ['blank', 'blank'],
+    ['hero', 'a duplicate of the page or another section'],
+    ['nav', 'a thin strip'],
+  ])
+  const left = await db.select({ id: schema.item.id }).from(schema.item).where(eq(schema.item.parentId, 'site'))
+  expect(left.map(row => row.id)).toEqual(['pricing'])
 })

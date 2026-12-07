@@ -1,10 +1,11 @@
-// The curator by hand: `bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily`.
+// The curator by hand: `bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune`.
 import { env } from '@just-taste/core'
 import { db, schema } from '@just-taste/db'
 import { curateOne, type Outcome, pendingCandidates } from './curate.ts'
 import { defaultRubric, seeds } from './data/index.ts'
 import { addCandidates, candidateHomepage, discover } from './discover.ts'
 import { runDaily } from './run.ts'
+import { pruneSections } from './store.ts'
 
 const print = (outcome: Outcome) =>
   console.log(
@@ -54,8 +55,14 @@ switch (command) {
     run.outcomes.forEach(print)
     break
   }
+  case 'prune': {
+    const removed = await pruneSections(database)
+    for (const { title, reason } of removed) console.log(`removed  ${title}: ${reason}`)
+    console.log(`${removed.length} sections removed`)
+    break
+  }
   default:
-    console.log('usage: bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily')
+    console.log('usage: bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune')
     process.exitCode = 1
 }
 

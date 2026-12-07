@@ -6,3 +6,4 @@ export { addCandidates, candidateHomepage, discover, normalizeUrl } from './disc
 export { isSafeKey, localMediaRoot, mediaPath, mediaStore } from './media.ts'
 export { type DailyRun, runDaily } from './run.ts'
 export { createSaves, saves } from './saves.ts'
+export { pruneSections, readMedia } from './store.ts'
