@@ -73,7 +73,7 @@ function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Cap
     db,
     media,
     capture: async url => captures[url]!,
-    triage: async () => ({ real: true, reason: 'a designed site' }),
+    triage: async () => ({ real: true, blocked: false, reason: 'a designed site' }),
     judge: { judge: async () => ({ score, reasons: 'crisp type' }) },
     tagger: {
       tag: async () => ({
@@ -134,6 +134,16 @@ test('dedupe: the same site (any path, www or not) or a near-identical picture i
   const near = (BigInt(`0x${first.phash}`) ^ 1n).toString(16).padStart(16, '0')
   expect(await findDuplicate(db, { phash: near })).toBe(itemId!)
   expect(await findDuplicate(db, { phash: (await capture('https://f.test/', '#202020', true)).phash })).toBeNull()
+})
+
+test('a bot check the triage sees is a failed capture, not a rejection', async () => {
+  const db = await memoryDb()
+  const { deps } = fakes(db, 9, { 'https://h.test/': await capture('https://h.test/') })
+  deps.triage = async () => ({ real: false, blocked: true, reason: 'a Cloudflare challenge' })
+  await expect(curateOne('https://h.test/', deps)).rejects.toThrow('bot check')
+  expect(await db.select().from(schema.item)).toEqual([])
+  const [candidate] = await db.select().from(schema.candidate)
+  expect(candidate).toMatchObject({ status: 'failed', attempts: 1 })
 })
 
 test('a failed capture is recorded on its candidate and rethrown for a retry', async () => {

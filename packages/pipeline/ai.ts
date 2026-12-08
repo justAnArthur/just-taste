@@ -19,6 +19,7 @@ async function pictures(captured: Captured): Promise<FilePart[]> {
 
 const Triage = z.object({
   real: z.boolean().describe('true for a real, designed website or design work; false for a parked domain, error page, login wall, or blank/broken page'),
+  blocked: z.boolean().describe('true when the screenshot is a bot check, CAPTCHA, firewall block or access-denied page shown instead of the site'),
   reason: z.string().describe('one short sentence'),
 })
 export type Triage = z.infer<typeof Triage>
