@@ -2,7 +2,7 @@
 import type { Resolver } from '@just-taste/core'
 import { captureWeb } from './capture/index.ts'
 
-export { assemble, captureWeb, capturer, type Capturer, RobotsDisallowed } from './capture/index.ts'
+export { assemble, CaptureBlocked, captureWeb, capturer, type Capturer, isBotCheck, RobotsDisallowed } from './capture/index.ts'
 
 export const web: Resolver = {
   name: 'web',

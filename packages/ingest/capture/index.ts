@@ -26,12 +26,18 @@ export function capturer(): Capturer {
 }
 
 export class RobotsDisallowed extends Error {}
+/** The site showed a bot check or block page instead of itself: a failed capture worth retrying, not a verdict on its design. */
+export class CaptureBlocked extends Error {}
+
+const BOT_CHECK = /^(just a moment|attention required|access denied|checking your browser|verifying you are human|security check|ddos-guard)\b/i
+export const isBotCheck = (title: string) => BOT_CHECK.test(title.trim())
 
 export async function captureWeb(url: string, { video = true, using = capturer() }: { video?: boolean; using?: Capturer } = {}): Promise<Captured> {
   const target = new URL(url)
   await assertPublicHost(target)
   if (!(await mayCapture(target))) throw new RobotsDisallowed(`robots.txt disallows ${url}`)
   const raw = await using.capture(target.href, { userAgent: BROWSER_AGENT, maxHeight: MAX_PAGE_HEIGHT, video })
+  if (isBotCheck(raw.title)) throw new CaptureBlocked(`${url} showed a bot check ("${raw.title}")`)
   return assemble(url, raw)
 }
 

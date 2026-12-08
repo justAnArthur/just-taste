@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import sharp from 'sharp'
-import { assemble, isAllowed, runnerScript } from './capture/index.ts'
+import { assemble, isAllowed, isBotCheck, runnerScript } from './capture/index.ts'
 import { fixture } from './fixtures/index.ts'
 import { assertPublicHost, isPublicUrl, readCapped, readMeta } from './http.ts'
 import { fromUpload, ingest, resolverFor } from './index.ts'
@@ -238,4 +238,9 @@ test('the sandbox runner ships a capturePage that imports nothing, so a bundler 
   const body = script.slice(script.indexOf('const capturePage'))
   expect(body).not.toMatch(/\bimport\(|\brequire\(/)
   expect(script).toContain('{ mkdtemp, readFile, rm, tmpdir, join }')
+})
+
+test('bot-check titles are recognised; real titles are not', () => {
+  for (const title of ['Just a moment...', 'Attention Required! | Cloudflare', 'Access Denied', 'DDoS-Guard']) expect(isBotCheck(title)).toBe(true)
+  for (const title of ['Linear – Plan and build products', 'Nothing | UK', 'Momentum']) expect(isBotCheck(title)).toBe(false)
 })
