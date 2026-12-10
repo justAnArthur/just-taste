@@ -33,7 +33,8 @@ test("site titles become the site's name", () => {
       ['Woodbase', 'https://wood-base.nl/'],
       ['Linear', 'https://linear.app/'],
       ['Coal Supper', 'https://coalsupper.com/'],
+      ['baton — keep working when a Claude account runs out', 'https://baton.kurnaz.dev/'],
       ['Build faster — with AI', 'https://example.com/'],
     ].map(([title, url]) => brandName(title!, url)),
-  ).toEqual(['Anthropic', 'Monument', 'Descript', 'PDA', 'Render', 'Woodbase', 'Linear', 'Coal Supper', 'Build faster — with AI'])
+  ).toEqual(['Anthropic', 'Monument', 'Descript', 'PDA', 'Render', 'Woodbase', 'Linear', 'Coal Supper', 'baton', 'Build faster — with AI'])
 })

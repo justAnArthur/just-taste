@@ -44,13 +44,16 @@ export function brandName(title: string, url: string | null | undefined): string
   } catch {
     return title.trim()
   }
-  const label = squash(host.split('.').slice(0, -1).join('') || host)
+  // The domain without its ending, whole and label by label: "wood-base.nl" is woodbase, "baton.kurnaz.dev" baton.
+  const labels = host.split('.').slice(0, -1)
+  const names = [labels.join(''), ...labels].map(squash).filter(Boolean)
+  const label = names[0] ?? squash(host)
   const parts = title
     .split(/\s+[|\\·–—-]\s+|:\s+/)
     .map(part => part.trim())
     .filter(Boolean)
   if (parts.length < 2) return title.trim()
-  const named = parts.find(part => squash(part) === label) ?? parts.find(part => label.length >= 3 && squash(part).includes(label))
+  const named = parts.find(part => names.includes(squash(part))) ?? parts.find(part => label.length >= 3 && squash(part).includes(label))
   return named ?? title.trim()
 }
 
