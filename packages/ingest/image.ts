@@ -4,7 +4,8 @@ import sharp from 'sharp'
 
 export type Image = Captured['image']
 
-const MAX_WIDTH = 2400
+// A 1440 px desktop captured at 2x.
+const MAX_WIDTH = 2880
 // Full-page screenshots are tall; sharp's default pixel limit is for untrusted photos, so raise it but keep a ceiling.
 const PIXEL_LIMIT = 2400 * 20_000
 const open = (bytes: Uint8Array) => sharp(bytes, { limitInputPixels: PIXEL_LIMIT, failOn: 'error' })
@@ -81,6 +82,12 @@ export async function crop(bytes: Uint8Array, rect: { x: number; y: number; widt
   const height = Math.min((meta.height ?? 0) - top, Math.round(rect.height))
   if (width < 16 || height < 16) throw new Error('crop is outside the image')
   return normalise(new Uint8Array(await open(bytes).extract({ left, top, width, height }).png().toBuffer()))
+}
+
+export async function widthOf(bytes: Uint8Array): Promise<number> {
+  const { width } = await open(bytes).metadata()
+  if (!width) throw new Error('an image without a width')
+  return width
 }
 
 /** Nearly one flat colour: an empty area, or a section that hadn't rendered when the screenshot was taken. */

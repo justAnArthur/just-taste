@@ -191,12 +191,12 @@ test('meta tags are read in any attribute order, entities decoded', () => {
 })
 
 /** A page of bands that look different (a gradient rising left to right, then falling), with a white band from 2000 to 2600. */
-async function bandedPage(width: number, height: number) {
+async function bandedPage(width: number, height: number, scale = 1) {
   const pixels = Buffer.alloc(width * height * 3)
   for (let row = 0; row < height; row++)
     for (let x = 0; x < width; x++) {
       const rising = Math.round((x / width) * 255)
-      const value = row >= 2000 && row < 2600 ? 255 : row < 1000 ? rising : 255 - rising
+      const value = row >= 2000 * scale && row < 2600 * scale ? 255 : row < 1000 * scale ? rising : 255 - rising
       pixels.fill(value, (row * width + x) * 3, (row * width + x) * 3 + 3)
     }
   return sharp(pixels, { raw: { width, height, channels: 3 } })
@@ -204,8 +204,8 @@ async function bandedPage(width: number, height: number) {
     .toBuffer()
 }
 
-test('assemble keeps sections that stand on their own and merges colour hints', async () => {
-  const desktop = await bandedPage(1440, 3000)
+test.each([1, 2])('assemble keeps sections that stand on their own and merges colour hints (a %dx capture)', async scale => {
+  const desktop = await bandedPage(1440 * scale, 3000 * scale, scale)
   const mobile = await png('#101010', 780, 1600)
   const captured = await assemble('https://example.com/', {
     url: 'https://example.com/',
@@ -227,7 +227,7 @@ test('assemble keeps sections that stand on their own and merges colour hints', 
   })
   expect(captured.title).toBe('example.com')
   // The nav and footer are thin strips, the hero is the page's own first screen, the FAQ is blank.
-  expect(captured.sections?.map(section => [section.section, section.image.height])).toEqual([['pricing', 800]])
+  expect(captured.sections?.map(section => [section.section, section.image.height])).toEqual([['pricing', 800 * scale]])
   expect(captured.hints?.fonts).toEqual(['Inter'])
   expect(captured.hints?.framework).toBe('Framer')
   expect(captured.mobile?.width).toBe(780)

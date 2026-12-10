@@ -1,7 +1,7 @@
 // A web capture: robots.txt first, then a browser (local Chrome, or a Vercel Sandbox on Vercel), then the images.
 import { type Captured, env, SECTIONS, type Section } from '@just-taste/core'
 import { assertPublicHost, USER_AGENT } from '../http.ts'
-import { crop, dhash, distinctColours, hamming, isBlank, normalise, palette } from '../image.ts'
+import { crop, dhash, distinctColours, hamming, isBlank, normalise, palette, widthOf } from '../image.ts'
 import { localCapturer } from './local.ts'
 import type { PageOptions, RawCapture } from './page.ts'
 import { mayCapture } from './robots.ts'
@@ -61,14 +61,22 @@ export async function rejectSection(cut: Captured['image'], seen: string[]): Pro
 export async function assemble(sourceUrl: string, raw: RawCapture): Promise<Captured> {
   const desktop = new Uint8Array(Buffer.from(raw.desktop, 'base64'))
   const [image, phash, pixels, mobile] = await Promise.all([normalise(desktop), dhash(desktop), palette(desktop), normalise(Buffer.from(raw.mobile, 'base64'))])
+  // Section rects are in CSS pixels; the screenshot has `scale` image pixels to each (2 on a 2x capture).
+  const scale = (await widthOf(desktop)) / 1440
+  const scaled = (rect: { x: number; y: number; width: number; height: number }) => ({
+    x: rect.x * scale,
+    y: rect.y * scale,
+    width: rect.width * scale,
+    height: rect.height * scale,
+  })
   // The site's own card shows its first screen, so a hero that looks the same adds nothing.
-  const firstScreen = await crop(desktop, { x: 0, y: 0, width: 1440, height: 900 })
+  const firstScreen = await crop(desktop, scaled({ x: 0, y: 0, width: 1440, height: 900 }))
   const seen = [await dhash(firstScreen.bytes)]
   const sections: NonNullable<Captured['sections']> = []
   for (const rect of raw.sections) {
-    if (!isSection(rect.section) || rect.y >= image.height - 40) continue
+    if (!isSection(rect.section) || rect.y * scale >= image.height - 40) continue
     try {
-      const cut = await crop(desktop, rect)
+      const cut = await crop(desktop, scaled(rect))
       const verdict = await rejectSection(cut, seen)
       if ('reason' in verdict) continue
       seen.push(verdict.hash)

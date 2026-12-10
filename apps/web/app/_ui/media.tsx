@@ -29,6 +29,8 @@ export function ItemImage({ item, className, eager, decorative, sizes }: ItemIma
   const alt = decorative ? '' : item.title
   const common = {
     src: item.imageUrl,
+    // Screenshots are mostly type and hairlines, which the default 75 smears (next.config.ts allows 90).
+    quality: 90,
     // The page's own picture is its largest paint, so it is preloaded; grid tiles above the fold only load early.
     ...(eager && !sizes ? { preload: true } : { loading: eager ? ('eager' as const) : ('lazy' as const) }),
     className: `block ${isStrip(item) ? 'object-contain object-center' : 'object-cover object-top'} ${className ?? ''}`,

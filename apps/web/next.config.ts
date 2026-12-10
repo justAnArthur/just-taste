@@ -10,7 +10,8 @@ const config: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', '@electric-sql/pglite-pgvector', 'sharp'],
   // The curator reads its seed list, rubric and denylist from files next to its code, which tracing can't see.
   outputFileTracingIncludes: { '/*': ['../../packages/pipeline/data/*'] },
-  images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
+  // ItemImage asks for 90: screenshots are mostly type and hairlines.
+  images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }], qualities: [90] },
   experimental: {
     agentUpgrade: false,
     // Saves upload screenshots through a server action.

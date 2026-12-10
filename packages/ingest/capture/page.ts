@@ -80,7 +80,8 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
       [limit, durationMs] as const,
     )
 
-  const desktopContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, userAgent: options.userAgent, deviceScaleFactor: 1 })
+  // Twice the CSS pixels, so the picture stays sharp on high-density screens.
+  const desktopContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, userAgent: options.userAgent, deviceScaleFactor: 2 })
   try {
     const page = await desktopContext.newPage()
     await settle(page)

@@ -13,9 +13,9 @@ const split = (width: number, height: number, left: string, right: string) =>
     .png()
     .toBuffer()
 
-test('normalise caps the width at 2400, keeps the aspect ratio and writes WebP', async () => {
+test('normalise caps the width at 2880, keeps the aspect ratio and writes WebP', async () => {
   const image = await normalise(await solid(4800, 1200, '#336699'))
-  expect([image.width, image.height, image.contentType]).toEqual([2400, 600, 'image/webp'])
+  expect([image.width, image.height, image.contentType]).toEqual([2880, 720, 'image/webp'])
   expect((await sharp(image.bytes).metadata()).format).toBe('webp')
   const small = await normalise(await solid(300, 200, '#000000'))
   expect([small.width, small.height]).toEqual([300, 200])
