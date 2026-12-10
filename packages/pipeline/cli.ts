@@ -5,8 +5,8 @@ import { curateOne, type Outcome, pendingCandidates } from './curate.ts'
 import { defaultRubric, seeds } from './data/index.ts'
 import { addCandidates, candidateHomepage, discover } from './discover.ts'
 import { mediaStore } from './media.ts'
-import { runDaily } from './run.ts'
-import { pruneSections, requeueSites } from './store.ts'
+import { limited, runDaily } from './run.ts'
+import { pruneSections, recaptureSite, sitesToRecapture } from './store.ts'
 
 const print = (outcome: Outcome) =>
   console.log(
@@ -63,10 +63,29 @@ switch (command) {
     break
   }
   case 'recapture': {
-    // The next daily run captures, judges and tags them again.
-    const urls = await requeueSites(database, mediaStore())
-    for (const url of urls) console.log(`requeued ${url}`)
-    console.log(`${urls.length} sites requeued`)
+    // Each site captured again in place: same item, status and tags, new pictures and sections. A failed capture
+    // keeps the old ones.
+    const { captureWeb } = await import('@just-taste/ingest')
+    const media = mediaStore()
+    const capture = limited(env().CAPTURE_CONCURRENCY, (url: string) => captureWeb(url))
+    const sites = await sitesToRecapture(database)
+    let done = 0
+    let failed = 0
+    const queue = [...sites]
+    const worker = async () => {
+      for (let site = queue.shift(); site; site = queue.shift()) {
+        try {
+          await recaptureSite(database, media, site.id, await capture(site.url))
+          done++
+          console.log(`recaptured ${site.url}`)
+        } catch (error) {
+          failed++
+          console.log(`failed     ${site.url}\n          ${(error as Error).message.split('\n')[0]?.slice(0, 200)}`)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: env().CAPTURE_CONCURRENCY }, worker))
+    console.log(`${done} of ${sites.length} sites recaptured, ${failed} failed`)
     break
   }
   default:

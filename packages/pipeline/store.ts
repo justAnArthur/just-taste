@@ -1,9 +1,9 @@
 // Writing a capture as items: the media to the store, then the item and its sections in one transaction.
-import type { Captured, Item, MediaStore, Origin, Status, Tags, Visibility } from '@just-taste/core'
+import { type Captured, type Item, type MediaStore, type Origin, type Section, type Status, type Tags, tidyTags, type Visibility } from '@just-taste/core'
 import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
 import { readFile } from 'node:fs/promises'
 import { crop, dhash, rejectSection } from '@just-taste/ingest'
-import { and, asc, eq, inArray, or } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { embedLook, embedText, lookInWords } from './ai.ts'
 import { localMediaRoot, mediaPath } from './media.ts'
 
@@ -32,11 +32,8 @@ export const modelEmbedding: Embedding = { look: embedLook, text: embedText }
 
 const extension = (contentType: string) => contentType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin'
 
-/** Stores a tagged capture: the main item (a site, or an image) and one item per section, each with media and vectors. */
-export async function persist(db: Db, media: MediaStore, captured: Captured, tagged: Tagged, placement: Placement, embedding = modelEmbedding): Promise<Item> {
-  const id = crypto.randomUUID()
-  const access = placement.visibility === 'public' ? 'public' : 'private'
-  const prefix = placement.ownerId ? `saves/${placement.ownerId}/${id}` : `library/${id}`
+/** A capture's media into the store under `prefix`, and the vectors of it and its sections. */
+async function storeCapture(media: MediaStore, captured: Captured, tagged: Tagged, prefix: string, access: 'public' | 'private', embedding: Embedding) {
   const words = lookInWords(tagged)
 
   const imageUrl = await media.put(`${prefix}/image.${extension(captured.image.contentType)}`, captured.image.bytes, captured.image.contentType, access)
@@ -46,12 +43,13 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
   const videoUrl = captured.video ? await media.put(`${prefix}/scroll.webm`, captured.video.bytes, captured.video.contentType, access) : null
   const [embeddingImage, embeddingText] = await Promise.all([embedding.look(captured.image, words), embedding.text(words)])
 
-  const sections: { id: string; title: string; tags: Tags; image: Captured['image']; imageUrl: string; embeddingImage: number[] }[] = []
+  const sections: { id: string; section: Section; title: string; tags: Tags; image: Captured['image']; imageUrl: string; embeddingImage: number[] }[] = []
   for (const [i, section] of (captured.sections ?? []).entries()) {
     const sectionTags: Tags = { ...tagged.tags, section: section.section }
     const sectionWords = `${words}\nSection: ${section.section}, ${section.title}`
     sections.push({
       id: crypto.randomUUID(),
+      section: section.section,
       title: `${tagged.title} — ${section.title}`,
       tags: sectionTags,
       image: section.image,
@@ -64,6 +62,15 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
       embeddingImage: await embedding.look(section.image, sectionWords),
     })
   }
+  return { imageUrl, mobileImageUrl, videoUrl, embeddingImage, embeddingText, sections }
+}
+
+/** Stores a tagged capture: the main item (a site, or an image) and one item per section, each with media and vectors. */
+export async function persist(db: Db, media: MediaStore, captured: Captured, tagged: Tagged, placement: Placement, embedding = modelEmbedding): Promise<Item> {
+  const id = crypto.randomUUID()
+  const access = placement.visibility === 'public' ? 'public' : 'private'
+  const prefix = placement.ownerId ? `saves/${placement.ownerId}/${id}` : `library/${id}`
+  const { imageUrl, mobileImageUrl, videoUrl, embeddingImage, embeddingText, sections } = await storeCapture(media, captured, tagged, prefix, access, embedding)
 
   const kind = captured.platform === 'web' ? 'site' : 'image'
   const publishedAt = placement.status === 'published' ? new Date() : null
@@ -146,29 +153,102 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
   return toItem(row!)
 }
 
-/**
- * Sends the curator's sites (published or waiting for review) back through the curator, so they are captured again
- * under the current capture rules: their items and sections go, their media is deleted, their candidates are pending.
- */
-export async function requeueSites(db: Db, media: MediaStore): Promise<string[]> {
-  const { item, candidate } = schema
-  const sites = await db
-    .select({ id: item.id, sourceUrl: item.sourceUrl })
+/** The curator's sites (published or waiting for review), oldest first, to capture again under the current rules. */
+export async function sitesToRecapture(db: Db): Promise<{ id: string; url: string }[]> {
+  const { item } = schema
+  const rows = await db
+    .select({ id: item.id, url: item.sourceUrl })
     .from(item)
     .where(and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review'])))
-  if (!sites.length) return []
-  const ids = sites.map(site => site.id)
-  const stored = await db
-    .select({ imageUrl: item.imageUrl, mobileImageUrl: item.mobileImageUrl, videoUrl: item.videoUrl })
+    .orderBy(asc(item.createdAt))
+  return rows.flatMap(row => (row.url ? [{ id: row.id, url: row.url }] : []))
+}
+
+/**
+ * Puts a new capture in place of a site's pictures and sections. The site keeps its id, status, score, words and tags,
+ * and so its likes and collections; a section kind it had before keeps its id, and with it its own. The old media is
+ * deleted once the rows point at the new.
+ */
+export async function recaptureSite(db: Db, media: MediaStore, siteId: string, captured: Captured, embedding = modelEmbedding): Promise<void> {
+  const { item } = schema
+  const [site] = await db.select(itemColumns).from(item).where(eq(item.id, siteId))
+  if (!site) throw new Error(`no site ${siteId}`)
+  const old = await db
+    .select({ id: item.id, tags: item.tags, imageUrl: item.imageUrl })
     .from(item)
-    .where(or(inArray(item.id, ids), inArray(item.parentId, ids)))
-  await db.transaction(async tx => {
-    await tx.update(candidate).set({ status: 'pending', attempts: 0, itemId: null, error: null }).where(inArray(candidate.itemId, ids))
-    // Sections go with their site (on delete cascade).
-    await tx.delete(item).where(inArray(item.id, ids))
+    .where(eq(item.parentId, siteId))
+    .orderBy(asc(item.createdAt))
+
+  const hints = captured.hints ?? {}
+  const tags = tidyTags({
+    ...site.tags,
+    palette: hints.palette?.length ? hints.palette : site.tags.palette,
+    fonts: hints.fonts?.length ? hints.fonts : site.tags.fonts,
+    framework: hints.framework ?? site.tags.framework,
   })
-  await media.remove(stored.flatMap(row => [row.imageUrl, row.mobileImageUrl, row.videoUrl]).filter((url): url is string => !!url))
-  return sites.map(site => site.sourceUrl ?? site.id)
+  // A fresh prefix: the old files stay served until the rows point at the new ones.
+  const prefix = `library/${siteId}/${Date.now().toString(36)}`
+  const access = site.visibility === 'public' ? 'public' : 'private'
+  const stored = await storeCapture(media, captured, { title: site.title, description: site.description ?? '', tags }, prefix, access, embedding)
+
+  // A new section takes the id of an old one of the same kind, once.
+  const unmatched = [...old]
+  const sections = stored.sections.map(section => {
+    const match = unmatched.findIndex(previous => previous.tags.section === section.section)
+    return match < 0 ? section : { ...section, id: unmatched.splice(match, 1)[0]!.id }
+  })
+
+  const common = {
+    origin: site.origin,
+    ownerId: site.ownerId,
+    visibility: site.visibility,
+    status: site.status,
+    sourceUrl: site.sourceUrl,
+    platform: site.platform,
+    authorHandle: site.authorHandle,
+    score: site.score,
+    judgeReasons: site.judgeReasons,
+    publishedAt: site.publishedAt,
+  }
+  await db.transaction(async tx => {
+    await tx
+      .update(item)
+      .set({
+        tags,
+        phash: captured.phash,
+        imageUrl: stored.imageUrl,
+        mobileImageUrl: stored.mobileImageUrl,
+        videoUrl: stored.videoUrl,
+        width: captured.image.width,
+        height: captured.image.height,
+        embeddingImage: stored.embeddingImage,
+        embeddingText: stored.embeddingText,
+      })
+      .where(eq(item.id, siteId))
+    if (unmatched.length)
+      await tx.delete(item).where(
+        inArray(
+          item.id,
+          unmatched.map(section => section.id),
+        ),
+      )
+    for (const section of sections) {
+      const values = {
+        title: section.title,
+        tags: section.tags,
+        imageUrl: section.imageUrl,
+        width: section.image.width,
+        height: section.image.height,
+        embeddingImage: section.embeddingImage,
+        embeddingText: stored.embeddingText,
+      }
+      await tx
+        .insert(item)
+        .values({ ...common, ...values, id: section.id, kind: 'section', parentId: siteId, description: null })
+        .onConflictDoUpdate({ target: item.id, set: values })
+    }
+  })
+  await media.remove([site.imageUrl, site.mobileImageUrl, site.videoUrl, ...old.map(section => section.imageUrl)].filter((url): url is string => !!url))
 }
 
 /** Reads stored media back: a local `/media/<key>` file, or any https URL (Blob). */

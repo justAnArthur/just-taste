@@ -12,7 +12,7 @@ import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendin
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
 import { limited } from './run.ts'
-import { pruneSections, requeueSites } from './store.ts'
+import { pruneSections, recaptureSite, sitesToRecapture } from './store.ts'
 
 test('media keys can never leave the media folder', () => {
   const root = '/srv/app/.blob'
@@ -245,14 +245,32 @@ test('pruning removes stored sections that are strips, blank, or copies of the f
   expect(left.map(row => row.id)).toEqual(['pricing'])
 })
 
-test('recapture sends published and review sites back to the curator and deletes their media', async () => {
+test("recapture puts new pictures and sections in place and keeps the site, its likes and its sections' ids", async () => {
   const db = await memoryDb()
-  const { deps, stored, removed } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
-  await curateOne('https://a.test/', deps)
-  expect(await requeueSites(db, deps.media)).toEqual(['https://a.test/'])
-  expect(await db.select({ id: schema.item.id }).from(schema.item)).toEqual([])
-  expect(removed.sort()).toEqual(stored.map(key => `/media/${key}`).sort())
-  expect((await pendingCandidates(db, 10)).map(candidate => candidate.url)).toEqual(['https://a.test/'])
+  const { deps, removed } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  const site = await curateOne('https://a.test/', deps)
+  const [hero] = await db.select({ id: schema.item.id, imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.parentId, site.itemId!))
+  const [before] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
+  const again = await capture('https://a.test/', '#f0f0f0')
+  again.sections = [...again.sections!, { section: 'footer', title: 'Footer', image: again.image }]
+
+  expect(await sitesToRecapture(db)).toEqual([{ id: site.itemId!, url: 'https://a.test/' }])
+  await recaptureSite(db, deps.media, site.itemId!, again, deps.embedding)
+
+  const [after] = await db.select().from(schema.item).where(eq(schema.item.id, site.itemId!))
+  expect(after).toMatchObject({ status: 'published', score: 8.5, title: 'Example', phash: again.phash })
+  expect(after!.imageUrl).not.toBe(before!.imageUrl)
+  const sections = await db
+    .select({ id: schema.item.id, tags: schema.item.tags, status: schema.item.status })
+    .from(schema.item)
+    .where(eq(schema.item.parentId, site.itemId!))
+  expect(sections.map(section => [section.tags.section, section.status]).sort()).toEqual([
+    ['footer', 'published'],
+    ['hero', 'published'],
+  ])
+  expect(sections.find(section => section.tags.section === 'hero')!.id).toBe(hero!.id)
+  expect(removed).toContain(before!.imageUrl!)
+  expect(removed).toContain(hero!.imageUrl!)
 })
 
 test('failed candidates come back after the pending ones until their attempts run out', async () => {
