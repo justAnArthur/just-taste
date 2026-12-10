@@ -106,6 +106,12 @@
   pointer-events: none;
 }
 
+/* modo-ui's inputs and buttons on operate screens, at the system's size (DESIGN.md: 44px, 16px text). */
+.jt-control {
+  min-height: 2.75rem;
+  font-size: var(--jt-label);
+}
+
 /* A text link: underlined at rest, quietly. */
 .jt-link {
   text-decoration: underline;

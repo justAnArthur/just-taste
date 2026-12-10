@@ -23,8 +23,8 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       </Avatar>
       <Button
         variant="ghost"
-        size="compact"
         loading={leaving}
+        className="jt-control px-3"
         onClick={async () => {
           setLeaving(true)
           await authClient.signOut()

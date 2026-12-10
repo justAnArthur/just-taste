@@ -59,23 +59,31 @@ export function SaveForm() {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <form action={saveUrl} className="flex flex-col gap-2 rounded-[var(--jt-radius-control)] bg-muted p-5">
-        <label htmlFor="save-url" className="jt-small weight-medium">
+    <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+      <form action={saveUrl} className="flex flex-col gap-2">
+        <label htmlFor="save-url" className="jt-label weight-medium">
           Save a link
         </label>
-        <Input id="save-url" name="url" type="url" variant="bordered" required placeholder="https://… or an x.com / pinterest / dribbble link" />
+        <Input
+          id="save-url"
+          name="url"
+          type="url"
+          variant="bordered"
+          required
+          className="jt-control"
+          placeholder="https://… or an x.com / pinterest / dribbble link"
+        />
         <Textarea name="note" variant="bordered" minRows={1} maxRows={4} placeholder="Note (optional)" aria-label="Note for the link" />
         <div className="flex items-center justify-between gap-2">
           <Result result={urlResult} done="Saved. It’s at the top of your saves." />
-          <Button type="submit" loading={savingUrl} className="ml-auto">
+          <Button type="submit" loading={savingUrl} className="jt-control ml-auto px-4">
             Save link
           </Button>
         </div>
       </form>
 
-      <form action={saveUpload} className="flex flex-col gap-2 rounded-[var(--jt-radius-control)] bg-muted p-5">
-        <span className="jt-small weight-medium">Save an image</span>
+      <form action={saveUpload} className="flex flex-col gap-2">
+        <span className="jt-label weight-medium">Save an image</span>
         <div
           onDragOver={event => {
             event.preventDefault()
@@ -88,7 +96,7 @@ export function SaveForm() {
           {preview ? <Image src={preview} alt="" width={64} height={64} unoptimized className="size-16 rounded object-cover" /> : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1 jt-small text-muted-foreground">
             <span className="truncate">{file ? file.name : 'Drop an image here, or'}</span>
-            <Button type="button" variant="outline" size="compact" className="self-start" onClick={() => picker.current?.click()}>
+            <Button type="button" variant="outline" className="jt-control self-start" onClick={() => picker.current?.click()}>
               {file ? 'Pick another' : 'Pick a file'}
             </Button>
           </div>
@@ -112,7 +120,7 @@ export function SaveForm() {
           ) : (
             <Result result={uploadResult} done="Saved. It’s at the top of your saves." />
           )}
-          <Button type="submit" loading={uploading} disabled={!file || tooBig} className="ml-auto">
+          <Button type="submit" loading={uploading} disabled={!file || tooBig} className="jt-control ml-auto px-4">
             Save image
           </Button>
         </div>

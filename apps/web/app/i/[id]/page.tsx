@@ -73,6 +73,8 @@ export default async function ItemPage({ params }: Props) {
     </span>
   ))
   const motion = tags.motion.filter(value => value !== 'none')
+  // A full-page capture is many screens tall: show its top, cropped, and link the whole picture.
+  const tall = !!item.width && !!item.height && item.height / item.width > 1.25
 
   return (
     <main className="flex flex-col gap-[var(--jt-section-gap)] px-[var(--jt-margin)] pt-8 lg:pt-12">
@@ -80,11 +82,16 @@ export default async function ItemPage({ params }: Props) {
         <div className="flex flex-col gap-4 lg:col-span-8">
           <div
             className="relative overflow-hidden rounded-[var(--jt-radius-picture)] bg-muted"
-            style={item.width && item.height ? undefined : { aspectRatio: '4 / 3' }}
+            style={tall || !item.width || !item.height ? { aspectRatio: tall ? '4 / 5' : '4 / 3' } : undefined}
           >
-            <ItemImage item={item} eager />
+            <ItemImage item={item} eager sizes={tall ? '(min-width: 1024px) 66vw, 100vw' : undefined} />
             <ScoreTab score={item.ownerId ? null : item.score} />
           </div>
+          {tall && item.imageUrl && (
+            <a href={item.imageUrl} target="_blank" rel="noopener noreferrer" className="jt-link jt-label self-start">
+              Open the whole capture ↗
+            </a>
+          )}
           {item.videoUrl && <video src={item.videoUrl} controls muted loop playsInline className="w-full rounded-[var(--jt-radius-picture)] bg-muted" />}
         </div>
         <aside className="flex flex-col gap-8 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">

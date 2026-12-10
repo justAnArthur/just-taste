@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export function Footer() {
   return (
-    <footer className="jt-label mt-auto flex flex-col gap-4 px-[var(--jt-margin)] pb-10 pt-24 text-muted-foreground sm:flex-row sm:items-baseline sm:justify-between">
+    <footer className="jt-label mt-auto flex flex-col gap-4 px-[var(--jt-margin)] pb-10 pt-[var(--jt-section-gap)] text-muted-foreground sm:flex-row sm:items-baseline sm:justify-between">
       <p>
         <span className="weight-semibold text-foreground">just-taste</span> · a design library an agent keeps judging
       </p>

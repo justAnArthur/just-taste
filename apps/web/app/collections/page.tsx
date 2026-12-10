@@ -17,7 +17,7 @@ export default async function Collections() {
   const collections = await collectionsOf(await db(), user.id)
   return (
     <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <h1 className="jt-title">Collections</h1>
         <NameForm label="New collection" submit="Create" />
       </div>

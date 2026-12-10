@@ -55,12 +55,12 @@ export function SignInForm({ google, github, magicLink, next, magicLinkCallback,
       {(google || github) && (
         <div className="flex flex-col gap-2">
           {google && (
-            <Button variant="outline" loading={provider === 'google'} onClick={() => social('google')}>
+            <Button variant="outline" className="jt-control" loading={provider === 'google'} onClick={() => social('google')}>
               Continue with Google
             </Button>
           )}
           {github && (
-            <Button variant="outline" loading={provider === 'github'} onClick={() => social('github')}>
+            <Button variant="outline" className="jt-control" loading={provider === 'github'} onClick={() => social('github')}>
               Continue with GitHub
             </Button>
           )}
@@ -82,8 +82,9 @@ export function SignInForm({ google, github, magicLink, next, magicLinkCallback,
             value={email}
             onValueChange={setEmail}
             placeholder="you@example.com"
+            className="jt-control"
           />
-          <Button type="submit" loading={state === 'sending'}>
+          <Button type="submit" className="jt-control" loading={state === 'sending'}>
             Email me a link
           </Button>
         </form>

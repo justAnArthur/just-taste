@@ -1,5 +1,4 @@
 // One collection: its items as a grid; its owner can rename or delete it.
-import Button from '@justanarthur/modo-ui/components/actions/button'
 import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { db } from '@just-taste/db'
 import type { Metadata } from 'next'
@@ -24,7 +23,7 @@ export default async function CollectionPage({ params }: Props) {
   const mine = collection.ownerId === user?.id
   return (
     <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-6">
         <div>
           <h1 className="jt-heading">{collection.name}</h1>
           <p className="jt-text text-muted-foreground">
@@ -32,13 +31,13 @@ export default async function CollectionPage({ params }: Props) {
           </p>
         </div>
         {mine && (
-          <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <NameForm id={collection.id} name={collection.name} label="Collection name" submit="Rename" />
             <form action={deleteCollectionAction}>
               <input type="hidden" name="id" value={collection.id} />
-              <Button type="submit" variant="destructive" size="compact">
+              <button type="submit" className="jt-button jt-button-quiet jt-button-dense text-destructive">
                 Delete
-              </Button>
+              </button>
             </form>
           </div>
         )}

@@ -23,7 +23,7 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1 lg:grid-cols-12 lg:gap-6">
       <p className="text-muted-foreground lg:col-span-2">{name}</p>
-      <div className="lg:col-span-10">{children}</div>
+      <div className="min-w-0 lg:col-span-10">{children}</div>
     </div>
   )
 }
@@ -74,7 +74,7 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
       </div>
       {styles.length > 0 && (
         <Row name="Styles">
-          <nav aria-label="Styles" className="flex flex-wrap gap-x-4">
+          <nav aria-label="Styles" className="-mx-[var(--jt-margin)] flex gap-x-4 overflow-x-auto px-[var(--jt-margin)] lg:mx-0 lg:flex-wrap lg:px-0">
             {styles.map(style => {
               const on = filters.styles.includes(style)
               return (
@@ -94,7 +94,7 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
       )}
       {sections.length > 0 && (
         <Row name="Sections">
-          <nav aria-label="Sections" className="flex flex-wrap gap-x-4">
+          <nav aria-label="Sections" className="-mx-[var(--jt-margin)] flex gap-x-4 overflow-x-auto px-[var(--jt-margin)] lg:mx-0 lg:flex-wrap lg:px-0">
             {sections.map(section => {
               const on = filters.section === section
               return (

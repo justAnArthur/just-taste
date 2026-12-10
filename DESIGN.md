@@ -77,6 +77,9 @@ every width; cut words before shrinking type.
 - **Buttons** (`jt-button`): flat, one fill (ink on ground), 8 px corners, 48 px tall (`jt-button-dense`:
   44 px on operate screens). `jt-button-quiet` is the secondary: a tint of the text colour. Labels say
   what happens ("Browse the library", "Sign in with GitHub", "Approve"), never "Get started".
+- **Operate controls** (`jt-control`): modo-ui's inputs and buttons at 44 px and 16 px text, where a
+  form needs modo-ui's states (loading, validation). Plain submits use `jt-button jt-button-dense`;
+  Approve/Allow are the ink fill, Reject/Deny/Delete are `jt-button-quiet` (Delete in `--destructive` text).
 - **Links** (`jt-link`): underlined at 30% of the text colour, full on hover.
 - **The score caption** (`app/_landing/shot.tsx`, `Shot`): the picture cropped from the top in a fixed
   frame, the score as plain tabular figures on a square tab of the ground colour flush in the top-right
@@ -113,6 +116,11 @@ and opacity only; never `transition: all`; nothing hides content until a script 
 | --- | --- | --- |
 | `eyebrow` | Work & Co `b072110a` | The spine's section names sit above their heading on a phone. |
 | `mono` (inside `code`) | the subject | Commands and MCP tool names are real code. |
+| `timid-hero` (library, collection) | Pentagram `b9b9b370` | A grid of pictures leads the first screen, not one picture or display type. |
+| `timid-hero` (operate screens) | Work & Co `b072110a` | Sign-in, consent, saves, collections and review lead with a title and the task. |
+
+This table is the record; the restyle run kept them as `direction-show.json` / `direction-operate.json` in its local `.just-taste/` notes;
+check a page with `check.mjs <url> --direction <file>` (and `--cookie` for a signed-in page).
 
 ## Avoid
 
