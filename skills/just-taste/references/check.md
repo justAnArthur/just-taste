@@ -1,7 +1,7 @@
 # The check
 
 ```bash
-node <skill>/scripts/check.mjs <url or path/to/index.html> [--json] [--widths 1440,768,390]
+node <skill>/scripts/check.mjs <url or path/to/index.html> [--json] [--widths 1440,768,390] [--cookie name=value]
 node <skill>/scripts/lint.mjs <source files or folders> [--json]
 ```
 
@@ -9,7 +9,8 @@ node <skill>/scripts/lint.mjs <source files or folders> [--json]
 width, takes the first screen, scrolls down a screen at a time with real wheel events (so smooth-scroll
 libraries and lazy content behave as for a visitor), measures each screen, returns to the top,
 measures the page, and saves `<width>-first.jpg`, `<width>-full.jpg` and `report.json` to
-`.just-taste/check/`. Findings are merged across widths; the worst level wins. Exit code 1 while any
+`.just-taste/check/`. `--cookie` (repeatable) sends a cookie with the page, to measure a signed-in screen
+with a session from a local test sign-in. Findings are merged across widths; the worst level wins. Exit code 1 while any
 `FAIL` is open.
 
 Every `FAIL` gets fixed. Every `WARN` is wrong unless you can defend it to a designer in one sentence;
