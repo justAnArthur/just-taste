@@ -54,6 +54,8 @@ export function authOptions(e: Env, sendMagicLink: (email: string, url: string) 
         // MCP clients that don't publish a client metadata document (cimd below) register themselves, as public clients.
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
+        // Most clients omit application_type; a loopback or custom-scheme redirect (127.0.0.1, cursor://) makes them native.
+        clientRegistrationDefaultApplicationType: 'infer',
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
