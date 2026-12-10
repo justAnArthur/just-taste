@@ -35,6 +35,12 @@ export interface MediaStore {
   remove(urls: string[]): Promise<void>
 }
 
+export interface Facets {
+  styles: Record<string, number>
+  sections: Record<string, number>
+  kinds: Record<string, number>
+}
+
 /** One page of results. */
 export interface Page<T> {
   items: T[]
@@ -48,8 +54,12 @@ export interface SearchService {
   get(itemId: string, viewerId: string | null): Promise<Item | null>
   /** The sections cut from a site. */
   sectionsOf(siteId: string, viewerId: string | null): Promise<Item[]>
-  /** Counts per style and per section, for the filter pills. */
-  facets(scope: SearchQuery['scope'], viewerId: string | null): Promise<{ styles: Record<string, number>; sections: Record<string, number> }>
+  /**
+   * Counts for the filter pills, under the query's other filters: a style's count is how many items the grid would show
+   * with that style chosen, a section's how many sections of that kind match the chosen styles, a kind's how many items
+   * of that kind match them.
+   */
+  facets(query: SearchQuery, viewerId: string | null): Promise<Facets>
 }
 
 /** Saving an item for a user: ingest, tag, embed, store; private, no judging. Shared by the web UI and the MCP server. */

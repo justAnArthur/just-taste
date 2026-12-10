@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import type { SearchQuery, Style } from '@just-taste/core'
 import { memoryDb, schema } from './index.ts'
 import { createSearch } from './search.ts'
 
@@ -11,6 +12,7 @@ async function seeded() {
   await db.insert(schema.item).values([
     {
       ...base,
+      kind: 'section',
       id: 'dark',
       title: 'Dark hero',
       tags: { styles: ['dark'], section: 'hero', motion: [], palette: [], fonts: [], keywords: [] },
@@ -25,6 +27,7 @@ async function seeded() {
     },
     {
       ...base,
+      kind: 'section',
       id: 'far',
       title: 'Gradient pricing',
       tags: { styles: ['gradient'], section: 'pricing', motion: [], palette: [], fonts: [], keywords: [] },
@@ -50,12 +53,35 @@ test('filters by style and section, and counts facets', async () => {
   const { search } = await seeded()
   expect((await search.search({ styles: ['gradient'] }, null)).items.map(item => item.id)).toEqual(['far'])
   expect((await search.search({ section: 'hero' }, null)).items.map(item => item.id)).toEqual(['dark'])
-  expect(await search.facets('library', null)).toEqual({ styles: { dark: 2, minimal: 1, gradient: 1 }, sections: { hero: 1, pricing: 1 } })
+  expect(await search.facets({}, null)).toEqual({
+    styles: { dark: 2, minimal: 1, gradient: 1 },
+    sections: { hero: 1, pricing: 1 },
+    kinds: { site: 1, section: 2 },
+  })
 })
 
-test('similar orders by look', async () => {
+test('a style pill counts exactly what choosing it shows, under the other filters', async () => {
   const { search } = await seeded()
-  expect((await search.similar('dark', null)).map(item => item.id)).toEqual(['near', 'far'])
+  for (const query of [{ kinds: ['site'] }, { kind: 'section' }, { kind: 'section', styles: ['dark'] }] satisfies SearchQuery[]) {
+    const { styles } = await search.facets(query, null)
+    for (const [style, count] of Object.entries(styles))
+      expect([style, (await search.search({ ...query, styles: [style as Style] }, null)).items.length]).toEqual([style, count])
+  }
+  expect((await search.facets({ kinds: ['site'] }, null)).styles).toEqual({ dark: 1, minimal: 1 })
+})
+
+test("similar orders by look, like for like, and leaves out the item's own family", async () => {
+  const { db, search } = await seeded()
+  const base = { origin: 'agent' as const, platform: 'web' as const, status: 'published' as const }
+  await db.insert(schema.item).values([
+    { ...base, id: 'other', kind: 'site', title: 'Other dark site', embeddingImage: unit(0).map((v, j) => (j === 2 ? 0.5 : v)) },
+    { ...base, id: 'own', kind: 'section', parentId: 'near', title: 'Near hero', embeddingImage: unit(0) },
+    { ...base, id: 'cousin', kind: 'section', parentId: 'other', title: 'Other hero', embeddingImage: unit(0) },
+  ])
+  // A site: other sites only, never its own sections.
+  expect((await search.similar('near', null)).map(item => item.id)).toEqual(['other'])
+  // A section: other sections, closest first, never its own site.
+  expect((await search.similar('own', null)).map(item => item.id)).toEqual(['dark', 'cousin', 'far'])
 })
 
 test("someone else's save can't be the look a search orders by", async () => {
@@ -73,7 +99,7 @@ test("someone else's save can't be the look a search orders by", async () => {
   })
   expect(await search.similar('secret', null)).toEqual([])
   expect((await search.search({ likeItemId: 'secret' }, 'u2')).items).toEqual([])
-  expect((await search.similar('secret', 'u1')).map(item => item.id)).toEqual(['far', 'dark', 'near'])
+  expect((await search.similar('secret', 'u1')).map(item => item.id)).toEqual(['near'])
 })
 
 test('a negative cursor starts at the first page', async () => {
@@ -97,5 +123,5 @@ test('several kinds at once', async () => {
     .values({ id: 'cut', kind: 'section', origin: 'agent', platform: 'web', status: 'published', title: 'Dark hero cut', parentId: 'dark' })
   const ids = (await search.search({ kinds: ['site'] }, null)).items.map(item => item.id)
   expect(ids).not.toContain('cut')
-  expect((await search.search({ kinds: ['section'] }, null)).items.map(item => item.id)).toEqual(['cut'])
+  expect((await search.search({ kinds: ['section'] }, null)).items.map(item => item.id).sort()).toEqual(['cut', 'dark', 'far'])
 })

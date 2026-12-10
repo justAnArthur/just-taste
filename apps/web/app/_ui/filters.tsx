@@ -1,6 +1,6 @@
 // The grid's controls: words, the kind switch, and style and section pills with their counts. Plain links and a GET
 // form, so they work before any script and every filter is a shareable URL.
-import { SECTIONS, STYLES, type Kind } from '@just-taste/core'
+import { type Facets, SECTIONS, STYLES, type Kind } from '@just-taste/core'
 import Form from 'next/form'
 import Link from 'next/link'
 import { type Filters, hrefFor, toggleStyle } from '@/library'
@@ -20,13 +20,16 @@ const pill = (on: boolean) =>
 interface FiltersProps {
   base: string
   filters: Filters
-  facets: { styles: Record<string, number>; sections: Record<string, number> }
+  facets: Facets
   /** Saves can be plain images too. */
   withImages?: boolean
 }
 
 export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
-  const tabs = withImages ? [...KIND_TABS, { kind: 'image' as const, label: 'Images' }] : KIND_TABS
+  // A kind with nothing in it (no interactions yet) gets no tab, unless it is the one chosen.
+  const tabs = (withImages ? [...KIND_TABS, { kind: 'image' as const, label: 'Images' }] : KIND_TABS).filter(
+    tab => !tab.kind || tab.kind === filters.kind || (facets.kinds[tab.kind] ?? 0) > 0,
+  )
   const styles = STYLES.filter(style => facets.styles[style] || filters.styles.includes(style))
   const sections = SECTIONS.filter(section => facets.sections[section] || filters.section === section)
   return (

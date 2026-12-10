@@ -1,6 +1,6 @@
 // Search over items: words (vector when an embedder is given, else text match), a look (vector), and filters.
 import { type Item, SearchQuery, type SearchService, type Tags } from '@just-taste/core'
-import { and, eq, getTableColumns, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray, isNotNull, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
 import { item } from './schema/index.ts'
 
@@ -49,16 +49,22 @@ export function visibleTo(scope: SearchQuery['scope'], viewerId: string | null):
 
 const vectorLiteral = (vector: number[]) => JSON.stringify(vector)
 
+/** What a query narrows the items to (who may see them, kind, platform, section, styles), without words or a look. */
+function narrowing(query: SearchQuery, viewerId: string | null): (SQL | undefined)[] {
+  const filters: (SQL | undefined)[] = [visibleTo(query.scope, viewerId)]
+  if (query.kind) filters.push(eq(item.kind, query.kind))
+  if (query.kinds?.length) filters.push(inArray(item.kind, query.kinds))
+  if (query.platform) filters.push(eq(item.platform, query.platform))
+  if (query.section) filters.push(sql`${item.tags}->>'section' = ${query.section}`)
+  if (query.styles?.length) filters.push(sql`jsonb_exists_any(${item.tags}->'styles', ${`{${query.styles.join(',')}}`}::text[])`)
+  return filters
+}
+
 export function createSearch(db: Db, embedText?: EmbedText): SearchService {
   return {
     async search(input, viewerId) {
       const query = SearchQuery.parse(input)
-      const filters: (SQL | undefined)[] = [visibleTo(query.scope, viewerId)]
-      if (query.kind) filters.push(eq(item.kind, query.kind))
-      if (query.kinds?.length) filters.push(inArray(item.kind, query.kinds))
-      if (query.platform) filters.push(eq(item.platform, query.platform))
-      if (query.section) filters.push(sql`${item.tags}->>'section' = ${query.section}`)
-      if (query.styles?.length) filters.push(sql`jsonb_exists_any(${item.tags}->'styles', ${`{${query.styles.join(',')}}`}::text[])`)
+      const filters = narrowing(query, viewerId)
 
       let order: SQL = sql`${item.createdAt} desc, ${item.id} desc`
       const offset = query.cursor ? Math.max(0, Number.parseInt(query.cursor, 10) || 0) : 0
@@ -66,12 +72,15 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       if (query.likeItemId) {
         // Only a look the viewer may see: someone else's save must not steer the order (that would describe it).
         const [like] = await db
-          .select({ embedding: item.embeddingImage })
+          .select({ embedding: item.embeddingImage, parentId: item.parentId })
           .from(item)
           .where(and(eq(item.id, query.likeItemId), visibleTo('all', viewerId)))
         // Nothing looks like an item we have no look for.
         if (!like?.embedding) return { items: [], nextCursor: null }
         filters.push(isNotNull(item.embeddingImage), sql`${item.id} <> ${query.likeItemId}`)
+        // Not its own family: a site's sections, a section's site and its sibling sections all look alike by nature.
+        const family = [query.likeItemId, ...(like.parentId ? [like.parentId] : [])]
+        filters.push(notInArray(item.id, family), or(isNull(item.parentId), notInArray(item.parentId, family)))
         order = sql`${item.embeddingImage} <=> ${vectorLiteral(like.embedding)}::vector`
       } else if (query.text) {
         // A gateway hiccup degrades words to a text match rather than failing the search.
@@ -98,7 +107,10 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
     },
 
     async similar(itemId, viewerId, limit = 12) {
-      const page = await this.search({ likeItemId: itemId, scope: 'all', limit }, viewerId)
+      // Like for like: sections next to sections, everything else next to sites, interactions and images.
+      const [self] = await db.select({ kind: item.kind }).from(item).where(eq(item.id, itemId))
+      const kinds = self?.kind === 'section' ? (['section'] as const) : (['site', 'interaction', 'image'] as const)
+      const page = await this.search({ likeItemId: itemId, scope: 'all', kinds: [...kinds], limit }, viewerId)
       return page.items
     },
 
@@ -119,18 +131,29 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       return rows.map(toItem)
     },
 
-    async facets(scope, viewerId) {
-      const rows = await db
-        .select({ tags: item.tags })
-        .from(item)
-        .where(visibleTo(scope ?? 'library', viewerId))
+    async facets(input, viewerId) {
+      const query = SearchQuery.parse(input)
+      // Styles are counted without the chosen styles (choosing one more widens the grid); sections among all sections.
+      const [styled, sectioned, kinded] = await Promise.all([
+        db
+          .select({ tags: item.tags })
+          .from(item)
+          .where(and(...narrowing({ ...query, styles: undefined }, viewerId))),
+        db
+          .select({ tags: item.tags })
+          .from(item)
+          .where(and(...narrowing({ ...query, kind: 'section', kinds: undefined, section: undefined }, viewerId))),
+        db
+          .select({ kind: item.kind, n: sql<number>`count(*)::int` })
+          .from(item)
+          .where(and(...narrowing({ ...query, kind: undefined, kinds: undefined, section: undefined }, viewerId)))
+          .groupBy(item.kind),
+      ])
       const styles: Record<string, number> = {}
       const sections: Record<string, number> = {}
-      for (const { tags } of rows as { tags: Tags }[]) {
-        for (const style of tags.styles ?? []) styles[style] = (styles[style] ?? 0) + 1
-        if (tags.section) sections[tags.section] = (sections[tags.section] ?? 0) + 1
-      }
-      return { styles, sections }
+      for (const { tags } of styled as { tags: Tags }[]) for (const style of tags.styles ?? []) styles[style] = (styles[style] ?? 0) + 1
+      for (const { tags } of sectioned as { tags: Tags }[]) if (tags.section) sections[tags.section] = (sections[tags.section] ?? 0) + 1
+      return { styles, sections, kinds: Object.fromEntries(kinded.map(row => [row.kind, row.n])) }
     },
   }
 }

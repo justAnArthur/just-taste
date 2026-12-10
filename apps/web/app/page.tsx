@@ -6,7 +6,8 @@ import { libraryFacets, libraryPage, parseFilters, type RawParams, toQuery } fro
 
 export default async function Library({ searchParams }: { searchParams: Promise<RawParams> }) {
   const filters = parseFilters(await searchParams)
-  const [page, facets] = await Promise.all([libraryPage(toQuery(filters, 'library')), libraryFacets()])
+  const query = toQuery(filters, 'library')
+  const [page, facets] = await Promise.all([libraryPage(query), libraryFacets(query)])
   return (
     <main className="flex flex-col gap-5 px-4 py-5 sm:px-6">
       <FilterBar base="/" filters={filters} facets={facets} />

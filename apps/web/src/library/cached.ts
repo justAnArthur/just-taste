@@ -18,4 +18,8 @@ export async function libraryPage(query: SearchQuery) {
   return { ...page, items: page.items.map(revive) }
 }
 
-export const libraryFacets = unstable_cache(async () => (await search()).facets('library', null), ['library-facets'], options)
+export const libraryFacets = unstable_cache(
+  async (query: SearchQuery) => (await search()).facets({ ...query, scope: 'library' }, null),
+  ['library-facets'],
+  options,
+)
