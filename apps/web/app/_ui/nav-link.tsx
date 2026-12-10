@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 
 export function NavLink({ href, children }: { href: string; children: ReactNode }) {
   const path = usePathname()
-  const on = href === '/' ? path === '/' || path.startsWith('/i/') : path.startsWith(href)
+  // An item page belongs to the library.
+  const on = path.startsWith(href) || (href === '/library' && path.startsWith('/i/'))
   return (
     <Link
       href={href}

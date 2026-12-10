@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('the library shows published items with style and section pills', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/library')
   await expect(page.getByTestId('item-card')).toHaveCount(4)
   await expect(page.getByRole('link', { name: /Pending Atelier/ })).toHaveCount(0)
   const styles = page.getByRole('navigation', { name: 'Styles' })
@@ -18,7 +18,7 @@ test('the library shows published items with style and section pills', async ({ 
 })
 
 test('search finds seeded items by their words', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/library')
   const box = page.getByRole('searchbox', { name: 'Search' })
   await box.fill('gradients')
   await box.press('Enter')
@@ -26,7 +26,7 @@ test('search finds seeded items by their words', async ({ page }) => {
   await expect(page.getByTestId('item-card')).toHaveCount(1)
   await expect(page.getByTestId('item-card')).toHaveAttribute('href', '/i/e2e-bloom')
 
-  await page.goto('/?q=no-such-thing')
+  await page.goto('/library?q=no-such-thing')
   await expect(page.getByText('Nothing matches')).toBeVisible()
 })
 
@@ -40,4 +40,16 @@ test('an item page shows its details and its sections', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Noir Studio hero/ })).toBeVisible()
   // Reacting needs an account.
   await expect(page.getByRole('button', { name: 'Like' })).toHaveCount(0)
+})
+
+test('the landing page explains just-taste and shows the newest sites', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Design from references, not defaults.' })).toBeVisible()
+  await expect(page.getByText('npx skills add justAnArthur/just-taste').first()).toBeVisible()
+  await expect(page.getByText(/\/api\/mcp$/).first()).toBeVisible()
+  const newest = page.getByRole('region', { name: 'Newest in the library' })
+  await expect(newest.getByRole('link', { name: /Noir Studio/ })).toBeVisible()
+  await expect(newest.getByRole('link', { name: /Pending Atelier/ })).toHaveCount(0)
+  await page.getByRole('link', { name: /Browse the library/ }).click()
+  await expect(page).toHaveURL(/\/library$/)
 })

@@ -12,7 +12,7 @@ export function Header({ user }: { user: Viewer | null }) {
           just-taste
         </Link>
         <nav aria-label="Main" className="flex flex-1 items-center gap-4 text-body">
-          <NavLink href="/">Library</NavLink>
+          <NavLink href="/library">Library</NavLink>
           {user && <NavLink href="/saves">My saves</NavLink>}
           {user && <NavLink href="/collections">Collections</NavLink>}
           {user?.isAdmin && <NavLink href="/review">Review</NavLink>}

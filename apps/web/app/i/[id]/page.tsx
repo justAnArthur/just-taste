@@ -96,12 +96,12 @@ export default async function ItemPage({ params }: Props) {
           {(tags.styles.length > 0 || tags.section || tags.motion.length > 0) && (
             <div className="flex flex-wrap gap-1.5">
               {tags.styles.map(style => (
-                <Link key={style} href={hrefFor('/', { styles: [style] })}>
+                <Link key={style} href={hrefFor('/library', { styles: [style] })}>
                   <Badge>{style}</Badge>
                 </Link>
               ))}
               {tags.section && (
-                <Link href={hrefFor('/', { styles: [], section: tags.section })}>
+                <Link href={hrefFor('/library', { styles: [], section: tags.section })}>
                   <Badge variant="outline">{tags.section}</Badge>
                 </Link>
               )}
