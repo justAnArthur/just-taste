@@ -51,9 +51,9 @@ switch (command) {
     await curateEach([argument])
     break
   case 'daily': {
-    const run = await runDaily()
-    console.log(run.discovered)
-    run.outcomes.forEach(print)
+    // Outcomes print as they land, so a long run shows its progress.
+    const run = await runDaily({ onOutcome: print })
+    console.log(run.discovered, `${run.outcomes.length} curated`)
     break
   }
   case 'prune': {

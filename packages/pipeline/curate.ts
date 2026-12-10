@@ -73,6 +73,23 @@ export async function adminReactions(db: Db, value: 1 | -1, limit = 6, admins = 
   return rows.map(row => toItem(row.item))
 }
 
+/** What the admins saved themselves: their own taste, so the judge sees it next to what they liked. */
+export async function adminSaves(db: Db, limit = 6, admins = env().ADMIN_EMAILS): Promise<Item[]> {
+  const emails = admins
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean)
+  if (!emails.length) return []
+  const rows = await db
+    .select({ item: itemColumns })
+    .from(schema.item)
+    .innerJoin(schema.user, eq(schema.user.id, schema.item.ownerId))
+    .where(and(eq(schema.item.origin, 'user'), inArray(sql`lower(${schema.user.email})`, emails), inArray(schema.item.kind, ['site', 'image'])))
+    .orderBy(desc(schema.item.createdAt))
+    .limit(limit)
+  return rows.map(row => toItem(row.item))
+}
+
 export interface CurateDeps {
   db: Db
   media: MediaStore
@@ -129,7 +146,12 @@ export async function curateOne(url: string, deps?: CurateDeps): Promise<Outcome
       return { url, status: 'rejected', itemId: item.id, score: 0, reason: first.reason }
     }
 
-    const [rubric, liked, disliked] = await Promise.all([currentRubric(db), adminReactions(db, 1), adminReactions(db, -1)])
+    const [rubric, reacted, saved, disliked] = await Promise.all([currentRubric(db), adminReactions(db, 1), adminSaves(db), adminReactions(db, -1)])
+    // Likes and own saves in turns, so both kinds of taste reach the judge's few examples.
+    const liked = reacted
+      .flatMap((item, i) => (saved[i] ? [item, saved[i]] : [item]))
+      .concat(saved.slice(reacted.length))
+      .slice(0, 8)
     const verdict = await d.judge.judge(captured, { rubric, liked, disliked })
     const status = decide(verdict.score)
     const placement = { ...agent, status, score: verdict.score, judgeReasons: verdict.reasons }

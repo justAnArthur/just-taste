@@ -1,10 +1,24 @@
-// Discovery: the seed list, links out of published sites (snowball), and the Show HN and Product Hunt feeds → candidates.
+// Discovery: the seed list, links out of published sites (snowball), design galleries, and the Show HN and Product Hunt
+// feeds → candidates. Each site is captured and judged by the curator itself; nothing of a gallery's is kept.
 import { type Db, schema } from '@just-taste/db'
 import { decodeEntities, followRedirects, getText, isPublicUrl, mayCapture } from '@just-taste/ingest'
 import { and, desc, eq } from 'drizzle-orm'
 import { DENYLIST, PLATFORM_HOSTS, seeds } from './data/index.ts'
 
 export const FEEDS = ['https://hnrss.org/show?points=30', 'https://www.producthunt.com/feed']
+
+/** Galleries whose featured sites are worth a look: their list page, and the item pages it links to. */
+export const GALLERIES = [
+  'https://www.awwwards.com/websites/',
+  'https://godly.website/',
+  'https://www.siteinspire.com/',
+  'https://land-book.com/',
+  'https://www.lapa.ninja/',
+  'https://minimal.gallery/',
+  'https://httpster.net/',
+  'https://onepagelove.com/',
+  'https://www.regards.design/',
+]
 
 const bareHost = (url: URL) => url.hostname.toLowerCase().replace(/^www\./, '')
 
@@ -92,13 +106,58 @@ async function resolveFeedLink(link: string): Promise<string | null> {
   return candidateHomepage(link)
 }
 
+/**
+ * A gallery's item pages: its own links grouped by first path segment, the largest group (the listing's cards) wins.
+ * Item pages carry the "visit site" link the list page often does not.
+ */
+export function galleryItemPages(html: string, base: string, limit: number): string[] {
+  const self = bareHost(new URL(base))
+  const groups = new Map<string, Set<string>>()
+  for (const [, href] of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
+    let url: URL
+    try {
+      url = new URL(decodeEntities(href!), base)
+    } catch {
+      continue
+    }
+    const segments = url.pathname.split('/').filter(Boolean)
+    if (bareHost(url) !== self || !segments.length || /\.(png|jpe?g|webp|gif|svg|css|js|xml)$/i.test(url.pathname)) continue
+    const group = groups.get(segments[0]!) ?? new Set<string>()
+    group.add(`${url.origin}${url.pathname}`)
+    groups.set(segments[0]!, group)
+  }
+  const largest = [...groups.values()].sort((a, b) => b.size - a.size)[0]
+  return largest && largest.size >= 5 ? [...largest].slice(0, limit) : []
+}
+
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+/** The sites a gallery features: links out of its list page and of up to `perGallery` of its item pages. */
+async function fromGallery(db: Db, start: string, perGallery: number): Promise<number> {
+  if (!(await mayCapture(new URL(start)))) return 0
+  const { text, url: landed } = await getText(start)
+  const found = new Set(outboundHomepages(text, landed))
+  for (const page of galleryItemPages(text, landed, perGallery)) {
+    try {
+      if (!(await mayCapture(new URL(page)))) continue
+      await pause(400)
+      const item = await getText(page)
+      for (const homepage of outboundHomepages(item.text, item.url)) found.add(homepage)
+    } catch (error) {
+      console.warn(`gallery ${page}: ${(error as Error).message}`)
+    }
+  }
+  return addCandidates(db, [...found], `gallery:${bareHost(new URL(start))}`)
+}
+
 export interface Discovered {
   seeds: number
   snowball: number
+  galleries: number
   feeds: number
 }
 
-export async function discover(db: Db, { snowballFrom = 15 } = {}): Promise<Discovered> {
+export async function discover(db: Db, { snowballFrom = 50, perGallery = 30 } = {}): Promise<Discovered> {
   const result: Discovered = {
     seeds: await addCandidates(
       db,
@@ -106,6 +165,7 @@ export async function discover(db: Db, { snowballFrom = 15 } = {}): Promise<Disc
       'seed',
     ),
     snowball: 0,
+    galleries: 0,
     feeds: 0,
   }
 
@@ -123,6 +183,14 @@ export async function discover(db: Db, { snowballFrom = 15 } = {}): Promise<Disc
       result.snowball += await addCandidates(db, outboundHomepages(text, landed), url)
     } catch (error) {
       console.warn(`snowball: ${url}: ${(error as Error).message}`)
+    }
+  }
+
+  for (const gallery of GALLERIES) {
+    try {
+      result.galleries += await fromGallery(db, gallery, perGallery)
+    } catch (error) {
+      console.warn(`gallery ${gallery}: ${(error as Error).message}`)
     }
   }
 

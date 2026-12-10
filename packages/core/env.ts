@@ -44,6 +44,9 @@ export const Env = z
 
     /** The pipeline: how many candidates one day's run may capture and judge. */
     PIPELINE_DAILY_LIMIT: z.coerce.number().int().positive().default(50),
+    /** How many candidates are curated at once, and how many of those may be capturing (each capture is a browser). */
+    PIPELINE_CONCURRENCY: z.coerce.number().int().positive().default(1),
+    CAPTURE_CONCURRENCY: z.coerce.number().int().positive().default(2),
     /** Scores at or above publish; between review and publish wait for review; below review are rejected. */
     JUDGE_PUBLISH_AT: z.coerce.number().min(0).max(10).default(7.5),
     JUDGE_REVIEW_AT: z.coerce.number().min(0).max(10).default(6),

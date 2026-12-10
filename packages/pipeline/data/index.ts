@@ -13,7 +13,7 @@ export async function seeds(): Promise<string[]> {
 /** The rubric in force until an admin writes one (the newest `rubric` row wins). */
 export const defaultRubric = (): Promise<string> => readFile(new URL('./rubric.md', import.meta.url), 'utf8')
 
-/** Curated design libraries and galleries: their selections are other people's work, so the curator never takes from them. */
+/** Curated design libraries and galleries: never candidates themselves (a gallery is not a design to judge); discovery reads some of them for sites (GALLERIES). */
 export const DENYLIST = [
   'awwwards.com',
   'godly.website',
@@ -73,4 +73,7 @@ export const PLATFORM_HOSTS = [
   'notion.site',
   'vimeo.com',
   'spotify.com',
+  // Referral links that galleries put on their cards.
+  'framer.link',
+  'try.webflow.com',
 ]

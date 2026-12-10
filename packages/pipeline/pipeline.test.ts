@@ -11,6 +11,7 @@ import { languageModel } from './ai.ts'
 import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendingCandidates } from './curate.ts'
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
+import { limited } from './run.ts'
 import { pruneSections, requeueSites } from './store.ts'
 
 test('media keys can never leave the media folder', () => {
@@ -277,4 +278,17 @@ test('zai: models go to Z.ai and need its key; other ids go to the gateway as th
     if (saved === undefined) delete process.env.ZAI_API_KEY
     else process.env.ZAI_API_KEY = saved
   }
+})
+
+test('limited runs at most n calls at once and keeps every result', async () => {
+  let running = 0
+  let most = 0
+  const task = limited(2, async (n: number) => {
+    most = Math.max(most, ++running)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    running--
+    return n * 2
+  })
+  expect(await Promise.all([1, 2, 3, 4, 5].map(n => task(n)))).toEqual([2, 4, 6, 8, 10])
+  expect(most).toBe(2)
 })

@@ -21,7 +21,8 @@ export async function curateWorkflow(limit?: number) {
 async function discoverStep(limit?: number) {
   'use step'
   const database = await db()
-  const found = await discover(database)
+  // One step has one function's time: fewer gallery pages and published sites than a local run reads.
+  const found = await discover(database, { perGallery: 8, snowballFrom: 15 })
   console.log(`discovered: ${JSON.stringify(found)}`)
   return pendingCandidates(database, limit ?? env().PIPELINE_DAILY_LIMIT)
 }
