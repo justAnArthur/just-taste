@@ -6,7 +6,14 @@ Anyone can sign in and keep private saves next to the public library. Paste a li
 
 ## Using it from an agent
 
-The library is also a remote MCP server, so Claude and other agents can search it while they design. A skill teaches the agent when and how: search from a few angles, look at the best references, write an art direction that cites them, build, then compare and iterate.
+The library is also a remote MCP server, so Claude and other agents can search it while they design. The skill is the method around it:
+
+1. **Facts and an inventory:** what belongs to this subject and no competitor, and the page as a list of claims.
+2. **Research:** first "the usual", the category's average pulled from the library so the page can leave it on purpose. Then searches from the inventory and one per section. The agent looks at every candidate and keeps five to eight, noting what it takes from each and what that becomes on this page.
+3. **A direction** that cites those references, with an idea sentence and a competitor test.
+4. **A copy deck,** then the build.
+5. **A measured check** in a real browser at 1440, 768 and 390 px (`scripts/check.mjs`, no dependencies). It flags the tells of generated pages, and a reference can lift any of them with evidence.
+6. **A critique** against the references, kept apart from the maker's reasoning.
 
 ### 1. The skill
 
@@ -37,6 +44,17 @@ The endpoint is `https://just-taste-three.vercel.app/api/mcp` (Streamable HTTP, 
 | `list_collections` / `get_collection` | Your collections and what is in them |
 | `save_design` | Save a URL to your private saves (`designs:write`) |
 | `upload_image` | A one-time upload link and a `curl` command to save a local screenshot (`designs:write`) |
+
+### Prior art
+
+The skill was rebuilt after studying the design skills agents use most:
+- [taste-skill](https://github.com/Leonxlnx/taste-skill) and its fork [regards-skill](https://github.com/filipwojda/regards-skill): the inventory, the idea and competitor tests, the specimen sheet, a measured browser gate;
+- [impeccable](https://github.com/pbakaus/impeccable): named tells, a detector, unanchored critique;
+- Anthropic's [frontend-design](https://github.com/anthropics/skills): the subject as the source of aesthetics, the dated clusters;
+- Vercel's [web-design-guidelines](https://github.com/vercel-labs/agent-skills): checkable rules;
+- [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill): a retrieval contract with abstention.
+
+just-taste's text and scripts are its own. Its difference is that the evidence comes from a judged library of real sites, so a reference can earn back any device the check flags.
 
 ## Running it locally
 

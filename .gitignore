@@ -11,3 +11,6 @@ test-results/
 playwright-report/
 .env*
 !.env.example
+
+# The just-taste skill's working notes and check screenshots
+.just-taste/

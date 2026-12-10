@@ -1,6 +1,7 @@
 // Lint only; formatting is bun fmt's job.
 import js from '@eslint/js'
 import nextVitals from 'eslint-config-next/core-web-vitals'
+import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 const WEB = 'apps/web'
@@ -20,4 +21,7 @@ export default tseslint.config(
       'no-duplicate-imports': 'error',
     },
   },
+  // The skill's scripts run under plain Node; probe.mjs's functions run inside the checked page.
+  { files: ['skills/**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['skills/**/lib/probe.mjs'], languageOptions: { globals: { ...globals.browser } } },
 )
