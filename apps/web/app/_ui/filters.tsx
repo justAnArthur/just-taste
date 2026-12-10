@@ -14,7 +14,7 @@ const KIND_TABS: { kind?: Kind; label: string }[] = [
 
 /** A filter word: plain text with its count; the chosen ones in full ink, underlined (DESIGN.md: no pills, no boxes). */
 const word = (on: boolean) =>
-  `inline-flex shrink-0 items-baseline gap-1 rounded outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus-ring ${
+  `inline-flex shrink-0 items-baseline gap-1 rounded py-1 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus-ring ${
     on ? 'text-foreground weight-medium underline decoration-current/40 underline-offset-[5px]' : 'text-muted-foreground hover:text-foreground'
   }`
 
@@ -74,7 +74,7 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
       </div>
       {styles.length > 0 && (
         <Row name="Styles">
-          <nav aria-label="Styles" className="flex flex-wrap gap-x-4 gap-y-1">
+          <nav aria-label="Styles" className="flex flex-wrap gap-x-4">
             {styles.map(style => {
               const on = filters.styles.includes(style)
               return (
@@ -94,7 +94,7 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
       )}
       {sections.length > 0 && (
         <Row name="Sections">
-          <nav aria-label="Sections" className="flex flex-wrap gap-x-4 gap-y-1">
+          <nav aria-label="Sections" className="flex flex-wrap gap-x-4">
             {sections.map(section => {
               const on = filters.section === section
               return (

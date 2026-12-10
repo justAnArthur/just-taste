@@ -32,7 +32,7 @@ function Frame({ item, name, width, sizes }: { item: Item; name: ReactNode; widt
 export function SectionStrip({ site, sections }: { site?: Item; sections: Item[] }) {
   return (
     <ol
-      className="flex snap-x scroll-px-[var(--jt-margin)] gap-4 overflow-x-auto px-[var(--jt-margin)] pb-4 [--strip-h:12rem] [scrollbar-width:thin] sm:[--strip-h:22rem]"
+      className="relative flex snap-x scroll-px-[var(--jt-margin)] gap-4 overflow-x-auto px-[var(--jt-margin)] pb-4 [--strip-h:12rem] [scrollbar-width:thin] sm:[--strip-h:22rem]"
       aria-label={site ? 'The whole page, then its sections in page order' : 'Sections in page order'}
     >
       {site && <Frame item={site} name="Page" width="calc(var(--strip-h) * 0.42)" sizes="10rem" />}

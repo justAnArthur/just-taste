@@ -22,7 +22,9 @@ export default async function Saves({ searchParams }: { searchParams: Promise<Ra
     <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
       <div className="flex flex-col gap-1">
         <h1 className="jt-title">My saves</h1>
-        <p className="jt-label text-muted-foreground">Private to you. Paste a link from anywhere (a site, X, Pinterest, Dribbble) or drop an image.</p>
+        <p className="jt-label max-w-[62ch] text-muted-foreground">
+          Private to you. Paste a link from anywhere (a site, X, Pinterest, Dribbble) or drop an image.
+        </p>
       </div>
       <SaveForm />
       <FilterBar base="/saves" filters={filters} facets={facets} withImages />
