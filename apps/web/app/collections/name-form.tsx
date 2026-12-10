@@ -11,12 +11,20 @@ export function NameForm({ id, name, label, submit }: { id?: string; name?: stri
     <form action={action} className="flex flex-col gap-1">
       <div className="flex gap-2">
         {id && <input type="hidden" name="id" value={id} />}
-        <Input name="name" variant="bordered" size="compact" required defaultValue={name} placeholder={label} aria-label={label} className="w-56" />
-        <Button type="submit" size="compact" loading={pending}>
+        <Input
+          name="name"
+          variant="bordered"
+          required
+          defaultValue={name}
+          placeholder={label}
+          aria-label={label}
+          className="jt-control w-full min-w-0 sm:w-64"
+        />
+        <Button type="submit" loading={pending} className="jt-control shrink-0 px-4">
           {submit}
         </Button>
       </div>
-      {result.error && <p className="text-caption text-destructive">{result.error}</p>}
+      {result.error && <p className="jt-small text-destructive">{result.error}</p>}
     </form>
   )
 }

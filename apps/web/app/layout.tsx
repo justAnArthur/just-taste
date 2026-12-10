@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { currentViewer } from './_actions/session.ts'
+import { Footer } from './_ui/footer.tsx'
 import { Header } from './_ui/header.tsx'
 import './globals.css'
 
@@ -13,9 +14,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const user = await currentViewer()
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-background text-foreground font-sans antialiased">
+      <body className="flex min-h-dvh flex-col bg-background text-foreground font-sans antialiased">
         <Header user={user} />
         {children}
+        <Footer />
       </body>
     </html>
   )

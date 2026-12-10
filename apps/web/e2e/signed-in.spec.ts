@@ -3,13 +3,13 @@ import { ADMIN_EMAIL, signIn } from './helpers.ts'
 
 test('the test sign-in signs in, and sign-out signs out', async ({ page }, info) => {
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
   await signIn(page, info, 'reader@e2e.test', 'Rita Reader')
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'My saves' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Review' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
 })
 
 test('signed out, /saves goes to sign-in and the form is there', async ({ page }) => {
@@ -60,7 +60,7 @@ test('an admin approves an item from the review queue into the library', async (
   await expect(queued).toContainText('crops awkwardly')
   await queued.getByRole('button', { name: 'Approve' }).click()
   await expect(page.getByText('The queue is empty')).toBeVisible()
-  await page.goto('/')
+  await page.goto('/library')
   await expect(page.getByTestId('item-card')).toHaveCount(5)
 })
 

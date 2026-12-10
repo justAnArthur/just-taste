@@ -1,6 +1,7 @@
 // The OAuth consent page: an MCP client asks for access to your library; allow or deny.
 import { Button } from '@justanarthur/modo-ui'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { auth, viewer } from '@/auth'
@@ -38,9 +39,17 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
   const user = await viewer(await headers())
   if (!oauthQuery || !clientId) {
     return (
-      <main className="mx-auto flex w-full max-w-sm flex-col gap-2 px-4 py-20">
-        <h1 className="text-title weight-semibold">Nothing to allow</h1>
-        <p className="text-body text-muted-foreground">This page opens when an app asks for access to your just-taste library. Start again from that app.</p>
+      <main className="flex w-full max-w-[28rem] flex-col gap-3 px-[var(--jt-margin)] pt-16 lg:pt-24">
+        <h1 className="jt-title">Nothing to allow</h1>
+        <p className="jt-label text-muted-foreground">This page opens when an app asks for access to your just-taste library. Start again from that app.</p>
+        <p className="jt-label flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/#agent" className="jt-link">
+            Connect your agent
+          </Link>
+          <Link href="/library" className="jt-link">
+            Back to the library
+          </Link>
+        </p>
       </main>
     )
   }
@@ -49,14 +58,14 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
   const name = (await clientName(clientId)) ?? 'An app'
   const scopes = (typeof params.scope === 'string' ? params.scope : '').split(' ').filter(Boolean)
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-20">
+    <main className="flex w-full max-w-[28rem] flex-col gap-8 px-[var(--jt-margin)] pt-16 lg:pt-24">
       <div className="flex flex-col gap-1">
-        <h1 className="text-title weight-semibold">Allow {name}?</h1>
-        <p className="text-body text-muted-foreground">
+        <h1 className="jt-title">Allow {name}?</h1>
+        <p className="jt-label text-muted-foreground">
           {name} wants to use your just-taste library as {user.email}. It will be able to:
         </p>
       </div>
-      <ul className="flex flex-col gap-2 text-body">
+      <ul className="flex flex-col gap-2 jt-label">
         {scopes.map(scope => (
           <li key={scope} className="flex gap-2">
             <span aria-hidden className="text-muted-foreground">
@@ -68,14 +77,14 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
       </ul>
       <form action={decide} className="flex gap-2">
         <input type="hidden" name="oauth_query" value={oauthQuery} />
-        <Button type="submit" name="decision" value="allow">
+        <Button type="submit" name="decision" value="allow" className="jt-control px-5">
           Allow
         </Button>
-        <Button type="submit" name="decision" value="deny" variant="outline">
+        <Button type="submit" name="decision" value="deny" variant="outline" className="jt-control px-5">
           Deny
         </Button>
       </form>
-      <p className="text-caption text-muted-foreground">Client id: {clientId}</p>
+      <p className="jt-small text-muted-foreground">Client id: {clientId}</p>
     </main>
   )
 }

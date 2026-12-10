@@ -1,18 +1,18 @@
 // One item: the big picture (and its video), what it is, where it came from, its sections and more like it.
-import Badge from '@justanarthur/modo-ui/components/data-display/badge'
 import type { Item } from '@just-taste/core'
 import { db } from '@just-taste/db'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
+import { cache, type ReactNode } from 'react'
 import { collectionsHolding, collectionsOf } from '@/collections'
 import { hrefFor, search } from '@/library'
 import { reactionOf } from '@/reactions'
 import { currentViewer } from '../../_actions/session.ts'
 import { CollectionMenu } from '../../_ui/collection-menu.tsx'
 import { hostOf, ItemCard, Masonry, PLATFORM_NAMES } from '../../_ui/item-card.tsx'
-import { ItemImage } from '../../_ui/media.tsx'
+import { ItemImage, ScoreTab } from '../../_ui/media.tsx'
+import { SectionStrip } from '../../_ui/strip.tsx'
 import { Reactions } from '../../_ui/reactions.tsx'
 
 type Props = { params: Promise<{ id: string }> }
@@ -31,13 +31,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Attribution({ item }: { item: Item }) {
   const host = hostOf(item.sourceUrl)
   return (
-    <p className="text-caption text-muted-foreground">
+    <p className="jt-label text-muted-foreground">
       {PLATFORM_NAMES[item.platform]}
       {item.authorHandle && <> · by @{item.authorHandle}</>}
       {item.sourceUrl && (
         <>
           {' · '}
-          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-foreground underline-offset-2 hover:underline">
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="jt-link text-foreground">
             {host ?? 'Source'} ↗
           </a>
         </>
@@ -64,28 +64,49 @@ export default async function ItemPage({ params }: Props) {
   // Without embeddings `similar` falls back to the newest items, which can hold this one and its own sections.
   const more = similar.filter(other => other.id !== item.id && other.parentId !== item.id)
 
+  const styleLinks = tags.styles.map((style, index) => (
+    <span key={style}>
+      {index > 0 && ', '}
+      <Link href={hrefFor('/library', { styles: [style] })} className="jt-link">
+        {style}
+      </Link>
+    </span>
+  ))
+  const motion = tags.motion.filter(value => value !== 'none')
+  // A full-page capture is many screens tall: show its top, cropped, and link the whole picture.
+  const tall = !!item.width && !!item.height && item.height / item.width > 1.25
+
   return (
-    <main className="flex flex-col gap-10 px-4 py-6 sm:px-6">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-4">
-          <div className="relative overflow-hidden rounded-lg bg-muted" style={item.width && item.height ? undefined : { aspectRatio: '4 / 3' }}>
-            <ItemImage item={item} eager />
+    <main className="flex flex-col gap-[var(--jt-section-gap)] px-[var(--jt-margin)] pt-8 lg:pt-12">
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
+        <div className="flex flex-col gap-4 lg:col-span-8">
+          <div
+            className="relative overflow-hidden rounded-[var(--jt-radius-picture)] bg-muted"
+            style={tall || !item.width || !item.height ? { aspectRatio: tall ? '4 / 5' : '4 / 3' } : undefined}
+          >
+            <ItemImage item={item} eager sizes={tall ? '(min-width: 1024px) 66vw, 100vw' : undefined} />
+            <ScoreTab score={item.ownerId ? null : item.score} />
           </div>
-          {item.videoUrl && <video src={item.videoUrl} controls muted loop playsInline className="w-full rounded-lg bg-muted" />}
+          {tall && item.imageUrl && (
+            <a href={item.imageUrl} target="_blank" rel="noopener noreferrer" className="jt-link jt-label self-start">
+              Open the whole capture ↗
+            </a>
+          )}
+          {item.videoUrl && <video src={item.videoUrl} controls muted loop playsInline className="w-full rounded-[var(--jt-radius-picture)] bg-muted" />}
         </div>
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:self-start">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-title weight-semibold">{item.title}</h1>
+        <aside className="flex flex-col gap-8 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+          <div className="flex flex-col gap-3">
+            <h1 className="jt-title">{item.title}</h1>
             <Attribution item={item} />
             {parent && (
-              <p className="text-caption text-muted-foreground">
+              <p className="jt-label text-muted-foreground">
                 From{' '}
-                <Link href={`/i/${parent.id}`} className="text-foreground hover:underline">
+                <Link href={`/i/${parent.id}`} className="jt-link text-foreground">
                   {parent.title}
                 </Link>
               </p>
             )}
-            {item.description && <p className="text-body text-muted-foreground">{item.description}</p>}
+            {item.description && <p className="jt-label">{item.description}</p>}
           </div>
           {user && (
             <div className="flex flex-wrap gap-2">
@@ -93,64 +114,53 @@ export default async function ItemPage({ params }: Props) {
               <CollectionMenu itemId={item.id} collections={collections} holding={holding} />
             </div>
           )}
-          {(tags.styles.length > 0 || tags.section || tags.motion.length > 0) && (
-            <div className="flex flex-wrap gap-1.5">
-              {tags.styles.map(style => (
-                <Link key={style} href={hrefFor('/', { styles: [style] })}>
-                  <Badge>{style}</Badge>
+          <dl className="jt-label flex flex-col">
+            {item.score !== null && !item.ownerId && (
+              <Row term="Score">
+                <span className="tabular-nums">{item.score.toFixed(1)}</span> out of 10
+              </Row>
+            )}
+            {tags.styles.length > 0 && <Row term="Styles">{styleLinks}</Row>}
+            {tags.section && (
+              <Row term="Section">
+                <Link href={hrefFor('/library', { styles: [], section: tags.section })} className="jt-link">
+                  {tags.section}
                 </Link>
-              ))}
-              {tags.section && (
-                <Link href={hrefFor('/', { styles: [], section: tags.section })}>
-                  <Badge variant="outline">{tags.section}</Badge>
-                </Link>
-              )}
-              {tags.motion
-                .filter(motion => motion !== 'none')
-                .map(motion => (
-                  <Badge key={motion} variant="dot" color="violet">
-                    {motion}
-                  </Badge>
-                ))}
-            </div>
-          )}
-          {tags.palette.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-caption text-muted-foreground">Palette</h2>
-              <ul className="flex flex-wrap gap-2">
-                {tags.palette.map(color => (
-                  <li key={color} className="flex flex-col items-center gap-1">
-                    <span className="size-9 rounded-md ring-1 ring-border" style={{ background: color }} />
-                    <span className="font-mono text-micro text-muted-foreground">{color}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {tags.fonts.length > 0 && (
-            <section className="flex flex-col gap-1">
-              <h2 className="text-caption text-muted-foreground">Fonts</h2>
-              <p className="text-body">{tags.fonts.join(', ')}</p>
-            </section>
-          )}
-          {tags.framework && <p className="text-caption text-muted-foreground">Built with {tags.framework}</p>}
-          {tags.keywords.length > 0 && <p className="text-caption text-muted-foreground">{tags.keywords.join(' · ')}</p>}
+              </Row>
+            )}
+            {motion.length > 0 && <Row term="Motion">{motion.join(', ')}</Row>}
+            {tags.palette.length > 0 && (
+              <Row term="Palette">
+                <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                  {tags.palette.map(color => (
+                    <li key={color} className="flex items-center gap-2 tabular-nums">
+                      <span aria-hidden className="size-4 rounded-sm ring-1 ring-inset ring-foreground/15" style={{ background: color }} />
+                      {color}
+                    </li>
+                  ))}
+                </ul>
+              </Row>
+            )}
+            {tags.fonts.length > 0 && <Row term="Fonts">{tags.fonts.join(', ')}</Row>}
+            {tags.framework && <Row term="Built with">{tags.framework}</Row>}
+          </dl>
+          {tags.keywords.length > 0 && <p className="jt-small text-muted-foreground">{tags.keywords.join(' · ')}</p>}
         </aside>
       </div>
 
       {sections.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-subtitle weight-medium">Sections</h2>
-          <Masonry>
-            {sections.map(section => (
-              <ItemCard key={section.id} item={section} />
-            ))}
-          </Masonry>
+        <section aria-labelledby="sections" className="-mx-[var(--jt-margin)] flex flex-col gap-6">
+          <h2 id="sections" className="jt-heading px-[var(--jt-margin)]">
+            Sections
+          </h2>
+          <SectionStrip sections={sections} />
         </section>
       )}
       {more.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-subtitle weight-medium">More like this</h2>
+        <section aria-labelledby="more" className="flex flex-col gap-6">
+          <h2 id="more" className="jt-heading">
+            More like this
+          </h2>
           <Masonry>
             {more.map(other => (
               <ItemCard key={other.id} item={other} />
@@ -159,5 +169,15 @@ export default async function ItemPage({ params }: Props) {
         </section>
       )}
     </main>
+  )
+}
+
+/** One line of the record: the term on the left, its value on the right; spaced, not ruled (DESIGN.md: records). */
+function Row({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-4 py-2.5">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
   )
 }

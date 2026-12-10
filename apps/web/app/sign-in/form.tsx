@@ -45,7 +45,7 @@ export function SignInForm({ google, github, magicLink, next, magicLinkCallback,
 
   if (state === 'sent')
     return (
-      <p role="status" className="rounded-lg bg-muted p-4 text-body">
+      <p role="status" className="rounded-lg bg-muted p-4 jt-label">
         Check <strong>{email}</strong> for a sign-in link.
       </p>
     )
@@ -55,21 +55,21 @@ export function SignInForm({ google, github, magicLink, next, magicLinkCallback,
       {(google || github) && (
         <div className="flex flex-col gap-2">
           {google && (
-            <Button variant="outline" loading={provider === 'google'} onClick={() => social('google')}>
+            <Button variant="outline" className="jt-control" loading={provider === 'google'} onClick={() => social('google')}>
               Continue with Google
             </Button>
           )}
           {github && (
-            <Button variant="outline" loading={provider === 'github'} onClick={() => social('github')}>
+            <Button variant="outline" className="jt-control" loading={provider === 'github'} onClick={() => social('github')}>
               Continue with GitHub
             </Button>
           )}
-          {magicLink && <p className="text-center text-caption text-muted-foreground">or</p>}
+          {magicLink && <p className="text-center jt-small text-muted-foreground">or</p>}
         </div>
       )}
       {magicLink && (
         <form onSubmit={sendLink} className="flex flex-col gap-2">
-          <label htmlFor="email" className="text-caption text-muted-foreground">
+          <label htmlFor="email" className="jt-small text-muted-foreground">
             Email
           </label>
           <Input
@@ -82,15 +82,16 @@ export function SignInForm({ google, github, magicLink, next, magicLinkCallback,
             value={email}
             onValueChange={setEmail}
             placeholder="you@example.com"
+            className="jt-control"
           />
-          <Button type="submit" loading={state === 'sending'}>
+          <Button type="submit" className="jt-control" loading={state === 'sending'}>
             Email me a link
           </Button>
         </form>
       )}
-      {!magicLink && !google && !github && <p className="text-body text-muted-foreground">Sign-in isn’t set up on this deployment yet.</p>}
+      {!magicLink && !google && !github && <p className="jt-label text-muted-foreground">Sign-in isn’t set up on this deployment yet.</p>}
       {error && (
-        <p role="alert" className="text-caption text-destructive">
+        <p role="alert" className="jt-small text-destructive">
           {error}
         </p>
       )}

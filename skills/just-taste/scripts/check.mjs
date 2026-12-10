@@ -3,7 +3,7 @@
 // and the devices generated pages lean on, and saves screenshots. Lifts what direction.json earns with evidence.
 //
 //   node check.mjs <url | path/to/index.html> [--json] [--out .just-taste/check] [--direction .just-taste/direction.json]
-//                  [--widths 1440,768,390]
+//                  [--widths 1440,768,390] [--cookie name=value]…
 //
 // Exit code 1 when any FAIL is left. Node 22+, an installed Chrome, Edge, Chromium or Brave; installs nothing.
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -20,13 +20,15 @@ const flag = name => {
 }
 const target = args.find((arg, i) => !arg.startsWith('--') && !args[i - 1]?.startsWith('--'))
 if (!target) {
-  console.error('usage: node check.mjs <url | path/to/index.html> [--json] [--out dir] [--direction file] [--widths 1440,768,390]')
+  console.error('usage: node check.mjs <url | path/to/index.html> [--json] [--out dir] [--direction file] [--widths 1440,768,390] [--cookie name=value]…')
   process.exit(2)
 }
 const json = args.includes('--json')
 const out = resolve(flag('out') ?? '.just-taste/check')
 const directionPath = resolve(flag('direction') ?? '.just-taste/direction.json')
 const widths = (flag('widths') ?? '1440,768,390').split(',').map(Number)
+// Cookies to send with the page (repeatable), to measure a signed-in page: --cookie session=abc
+const cookies = args.flatMap((arg, i) => (arg === '--cookie' && args[i + 1]?.includes('=') ? [args[i + 1]] : []))
 const HEIGHTS = { 1440: 900, 768: 1024, 390: 844 }
 
 const direction = existsSync(directionPath) ? JSON.parse(readFileSync(directionPath, 'utf8')) : {}
@@ -64,6 +66,10 @@ mkdirSync(out, { recursive: true })
 const browser = await launch()
 const { page } = browser
 const results = []
+for (const cookie of cookies) {
+  const at = cookie.indexOf('=')
+  await page.send('Network.setCookie', { name: cookie.slice(0, at), value: cookie.slice(at + 1), url })
+}
 try {
   for (const width of widths) {
     const height = HEIGHTS[width] ?? Math.round(width * 0.625)

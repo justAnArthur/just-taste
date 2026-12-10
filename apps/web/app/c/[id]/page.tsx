@@ -1,5 +1,4 @@
 // One collection: its items as a grid; its owner can rename or delete it.
-import Button from '@justanarthur/modo-ui/components/actions/button'
 import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { db } from '@just-taste/db'
 import type { Metadata } from 'next'
@@ -23,22 +22,22 @@ export default async function CollectionPage({ params }: Props) {
   const items = await itemsOf(database, id, user?.id ?? null)
   const mine = collection.ownerId === user?.id
   return (
-    <main className="flex flex-col gap-6 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
+      <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-title weight-semibold">{collection.name}</h1>
-          <p className="text-caption text-muted-foreground">
+          <h1 className="jt-heading">{collection.name}</h1>
+          <p className="jt-text text-muted-foreground">
             {items.length} item{items.length === 1 ? '' : 's'}
           </p>
         </div>
         {mine && (
-          <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <NameForm id={collection.id} name={collection.name} label="Collection name" submit="Rename" />
             <form action={deleteCollectionAction}>
               <input type="hidden" name="id" value={collection.id} />
-              <Button type="submit" variant="destructive" size="compact">
+              <button type="submit" className="jt-button jt-button-quiet jt-button-dense text-destructive">
                 Delete
-              </Button>
+              </button>
             </form>
           </div>
         )}
