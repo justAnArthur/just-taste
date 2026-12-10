@@ -298,14 +298,18 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
       const dir = await mkdtemp(join(tmpdir(), 'just-taste-video-'))
       try {
         const size = { width: 1280, height: 800 }
-        const videoContext = await browser.newContext({ viewport: size, userAgent: options.userAgent, recordVideo: { dir, size } })
+        const videoContext = await browser.newContext({ viewport: size, userAgent: options.userAgent })
         const videoPage = await videoContext.newPage()
         await settle(videoPage)
         await videoPage.waitForTimeout(800)
+        // Only the scroll is recorded, not the loading and banner handling before it (most of the file otherwise).
+        const path = `${dir}/scroll.webm`
+        await videoPage.screencast.start({ path, size })
+        await videoPage.waitForTimeout(500)
         await scrollThrough(videoPage, 6_000, 5_000)
-        const recording = videoPage.video()
+        await videoPage.screencast.stop()
         await videoContext.close()
-        if (recording) video = (await readFile(await recording.path())).toString('base64')
+        video = (await readFile(path)).toString('base64')
       } catch (error) {
         // Recording needs Playwright's ffmpeg; without it the capture goes on with stills only.
         console.warn(`no scroll video for ${url}: ${(error as Error).message.split('\n')[0]}`)
