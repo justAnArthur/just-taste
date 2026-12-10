@@ -51,6 +51,9 @@ export function authOptions(e: Env, sendMagicLink: (email: string, url: string) 
         consentPage: '/consent',
         resource: `${origin}/api/mcp`,
         scopes: [...MCP_SCOPES],
+        // MCP clients that don't publish a client metadata document (cimd below) register themselves, as public clients.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
