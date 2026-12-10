@@ -27,14 +27,14 @@ export function Shot({ item, sizes, ratio = '3 / 4', eager, caption = 'full' }: 
       <span className="relative block overflow-hidden rounded-md bg-muted" style={{ aspectRatio: ratio }}>
         <ItemImage item={item} decorative eager={eager} sizes={sizes} />
         {score && (
-          <span className="absolute right-0 top-0 bg-background px-2 pb-1.5 pt-1 text-[0.875rem] leading-none tabular-nums weight-medium text-foreground">
+          <span className="absolute right-0 top-0 bg-background px-2 pb-1.5 pt-1 jt-small leading-none tabular-nums weight-medium text-foreground">
             <span className="sr-only">Score </span>
             {score}
           </span>
         )}
       </span>
       {caption === 'full' && (
-        <span className="flex min-w-0 flex-col text-[0.875rem] leading-snug">
+        <span className="flex min-w-0 flex-col jt-small leading-snug">
           <span className="truncate weight-medium transition-colors duration-150 group-hover:text-muted-foreground">{shortTitle(item.title)}</span>
           <span className="truncate text-muted-foreground">{hostOf(item.sourceUrl)}</span>
         </span>

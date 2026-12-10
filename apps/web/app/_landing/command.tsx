@@ -19,7 +19,7 @@ export function Command({ text, prompt = '$', label }: { text: string; prompt?: 
 
   return (
     <div
-      className="flex min-h-12 min-w-0 items-center gap-3 rounded-lg pl-4 pr-1.5 text-[1rem]"
+      className="flex min-h-12 min-w-0 items-center gap-3 rounded-lg pl-4 pr-1.5 jt-label"
       style={{ background: 'color-mix(in oklab, currentColor 7%, transparent)' }}
     >
       {prompt && (
@@ -32,7 +32,7 @@ export function Command({ text, prompt = '$', label }: { text: string; prompt?: 
         type="button"
         onClick={copy}
         aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-        className="h-9 shrink-0 rounded-md px-3 text-[0.875rem] weight-medium outline-none transition-colors duration-150 hover:bg-[color-mix(in_oklab,currentColor_10%,transparent)] focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="h-9 shrink-0 rounded-md px-3 jt-small weight-medium outline-none transition-colors duration-150 hover:bg-[color-mix(in_oklab,currentColor_10%,transparent)] focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
       </button>

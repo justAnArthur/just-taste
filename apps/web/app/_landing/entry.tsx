@@ -22,8 +22,8 @@ export function Entry({ item }: { item: Item }) {
         <Shot item={item} sizes="(min-width: 1024px) 30vw, 100vw" ratio="4 / 3" caption="none" eager />
       </div>
       <div className="flex flex-col gap-4 lg:col-span-5">
-        <h3 className="text-[1.125rem] leading-snug weight-semibold">What your agent gets for {shortTitle(item.title)}</h3>
-        <dl className="flex flex-col text-[1rem] leading-snug">
+        <h3 className="jt-text leading-snug weight-semibold">What your agent gets for {shortTitle(item.title)}</h3>
+        <dl className="flex flex-col jt-label leading-snug">
           <Row term="Score">
             <span className="tabular-nums">{scoreOf(item.score)}</span> out of 10
           </Row>
@@ -44,12 +44,7 @@ export function Entry({ item }: { item: Item }) {
           {motion.length > 0 && <Row term="Motion">{motion.join(', ')}</Row>}
           {item.sourceUrl && (
             <Row term="Source">
-              <a
-                href={item.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-              >
+              <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="jt-link">
                 {hostOf(item.sourceUrl)}
               </a>
             </Row>

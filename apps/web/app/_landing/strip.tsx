@@ -16,7 +16,7 @@ function Frame({ item, name, width, sizes }: { item: Item; name: ReactNode; widt
   return (
     <li className="shrink-0 snap-start" style={{ width }}>
       <Link href={`/i/${item.id}`} className="group flex flex-col gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-        <span className="text-[1rem] weight-medium transition-colors duration-150 group-hover:text-muted-foreground">{name}</span>
+        <span className="jt-label weight-medium transition-colors duration-150 group-hover:text-muted-foreground">{name}</span>
         <span className="relative block h-[var(--strip-h)] overflow-hidden rounded-md bg-muted">
           <ItemImage item={item} decorative eager sizes={sizes} />
         </span>
@@ -28,7 +28,7 @@ function Frame({ item, name, width, sizes }: { item: Item; name: ReactNode; widt
 export function SectionStrip({ site, sections }: { site: Item; sections: Item[] }) {
   return (
     <ol
-      className="flex snap-x scroll-px-[var(--margin)] gap-4 overflow-x-auto px-[var(--margin)] pb-4 [--strip-h:12rem] [scrollbar-width:thin] sm:[--strip-h:22rem]"
+      className="flex snap-x scroll-px-[var(--jt-margin)] gap-4 overflow-x-auto px-[var(--jt-margin)] pb-4 [--strip-h:12rem] [scrollbar-width:thin] sm:[--strip-h:22rem]"
       aria-label="The whole page, then its sections in page order"
     >
       <Frame item={site} name="Page" width="calc(var(--strip-h) * 0.42)" sizes="10rem" />

@@ -26,17 +26,15 @@ const TOOLS = [
   ['page_sections', 'one site’s sections in page order, to study its rhythm'],
 ] as const
 
-const heading = 'text-[clamp(2rem,1rem+2.8vw,3.5rem)] leading-[1.02] tracking-[-0.03em] weight-semibold text-balance'
-const text = 'max-w-[62ch] text-[1.125rem] leading-[1.55]'
-const button =
-  'inline-flex min-h-12 items-center justify-center rounded-lg px-5 text-[1rem] weight-medium outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-focus-ring'
-const link = 'underline decoration-current/30 underline-offset-4 hover:decoration-current'
+const heading = 'jt-heading'
+const text = 'jt-text'
+const link = 'jt-link'
 
 /** A claim's section on the page's spine: its name in the left quarter, its proof in the rest (Work & Co). */
 function Claim({ id, name, title, children }: { id: string; name: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid grid-cols-1 gap-x-6 gap-y-3 px-[var(--margin)] lg:grid-cols-12">
-      <p className="text-[1.125rem] leading-[1.2] lg:col-span-3 lg:pt-3">{name}</p>
+    <section aria-labelledby={id} className="grid grid-cols-1 gap-x-6 gap-y-3 px-[var(--jt-margin)] lg:grid-cols-12">
+      <p className="jt-text leading-[1.2] lg:col-span-3 lg:pt-3">{name}</p>
       <div className="flex min-w-0 flex-col gap-8 lg:col-span-9">
         <h2 id={id} className={heading}>
           {title}
@@ -65,13 +63,10 @@ export default async function Landing() {
   const count = scores.length
 
   return (
-    <main className="flex flex-col gap-[6.5rem] pb-24 [--margin:clamp(1.25rem,3vw,2.5rem)] lg:gap-44 lg:pb-32">
+    <main className="flex flex-col gap-[var(--jt-section-gap)] pb-24 lg:pb-32">
       <section aria-labelledby="hero" className="flex flex-col gap-10 pt-10 lg:gap-14 lg:pt-16">
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 px-[var(--margin)] lg:grid-cols-12">
-          <h1
-            id="hero"
-            className="-ml-[0.05em] text-[clamp(2.75rem,1rem+7.2vw,8.5rem)] leading-[0.92] tracking-[-0.04em] weight-semibold text-balance lg:col-span-12"
-          >
+        <div className="grid grid-cols-1 gap-x-6 gap-y-8 px-[var(--jt-margin)] lg:grid-cols-12">
+          <h1 id="hero" className="jt-display lg:col-span-12">
             Taste your agent can look up.
           </h1>
           <div className="flex min-w-0 flex-col gap-6 lg:col-span-8 lg:col-start-4">
@@ -90,14 +85,14 @@ export default async function Landing() {
               <div className="min-w-0">
                 <Command text={SKILL} label="the install command" />
               </div>
-              <Link href="/library" className={`${button} bg-foreground text-background`}>
+              <Link href="/library" className="jt-button">
                 Browse the library
               </Link>
             </div>
           </div>
         </div>
         {newest.length > 0 && (
-          <ul aria-label="Newest in the library" className="grid grid-cols-2 gap-x-3 gap-y-6 px-[var(--margin)] sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
+          <ul aria-label="Newest in the library" className="grid grid-cols-2 gap-x-3 gap-y-6 px-[var(--jt-margin)] sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
             {newest.map((item, index) => (
               <li key={item.id} className={index >= 6 ? 'hidden lg:block' : undefined}>
                 <Shot item={item} eager sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" ratio="4 / 3" />
@@ -124,8 +119,8 @@ export default async function Landing() {
                 ] as const
               ).map(([verdict, n]) => (
                 <div key={verdict} className="flex flex-col-reverse gap-1">
-                  <dt className="text-[1rem] text-muted-foreground">{verdict}</dt>
-                  <dd className="text-[clamp(2rem,1rem+2.8vw,3.5rem)] leading-none tracking-[-0.03em] weight-semibold">{n.toLocaleString('en')}</dd>
+                  <dt className="jt-label text-muted-foreground">{verdict}</dt>
+                  <dd className="jt-heading leading-none">{n.toLocaleString('en')}</dd>
                 </div>
               ))}
             </dl>
@@ -155,24 +150,24 @@ export default async function Landing() {
         </div>
       )}
 
-      <div className="landing-field py-24 lg:py-36">
+      <div className="jt-field py-24 lg:py-36">
         <Claim id="agent" name="Read by your agent" title="It searches before it designs.">
-          <ul className="grid gap-x-6 gap-y-5 text-[1.125rem] leading-[1.45] sm:grid-cols-2">
+          <ul className="jt-text grid max-w-none gap-x-6 gap-y-5 leading-[1.45] sm:grid-cols-2">
             {TOOLS.map(([name, does]) => (
               <li key={name} className="flex flex-col gap-0.5">
-                <code className="bg-transparent p-0 font-mono text-[1rem] weight-semibold [color:inherit]">{name}</code>
+                <code className="bg-transparent p-0 font-mono jt-label weight-semibold [color:inherit]">{name}</code>
                 <span className="opacity-80">{does}</span>
               </li>
             ))}
           </ul>
           <div className="flex flex-col gap-6 pt-6">
-            <h3 className="text-[1.125rem] weight-semibold">Three searches, answered live</h3>
+            <h3 className="jt-text weight-semibold">Three searches, answered live</h3>
             {QUERIES.map((query, index) => {
               const results = answers[index]?.items.filter(item => item.imageUrl).slice(0, 4) ?? []
               if (results.length === 0) return null
               return (
                 <div key={query.label} className="grid gap-3 lg:grid-cols-9 lg:gap-6">
-                  <code className="bg-transparent p-0 font-mono text-[1rem] leading-snug [color:inherit] lg:col-span-3">{query.label}</code>
+                  <code className="bg-transparent p-0 font-mono jt-label leading-snug [color:inherit] lg:col-span-3">{query.label}</code>
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-6">
                     {results.map(item => (
                       <li key={item.id}>
@@ -202,17 +197,14 @@ export default async function Landing() {
           the library.
         </p>
         <div>
-          <Link href="/sign-in?next=/saves" className={`${button} bg-foreground text-background`}>
+          <Link href="/sign-in?next=/saves" className="jt-button">
             Sign in with GitHub
           </Link>
         </div>
       </Claim>
 
-      <div className="px-[var(--margin)]">
-        <Link
-          href="/library"
-          className="group inline-block rounded-md text-[clamp(2.25rem,1rem+4.6vw,6rem)] leading-[0.98] tracking-[-0.035em] weight-semibold text-balance outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        >
+      <div className="px-[var(--jt-margin)]">
+        <Link href="/library" className="group inline-block rounded-md jt-close outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
           All {count.toLocaleString('en')} sites in the library{' '}
           <span className="inline-block transition-transform duration-150 group-hover:translate-x-2">→</span>
         </Link>

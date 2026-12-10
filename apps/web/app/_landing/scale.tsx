@@ -78,14 +78,14 @@ export function ScoreScale({ scores, reviewAt, publishAt }: ScaleProps) {
           />
         ))}
       </div>
-      <div aria-hidden className="relative h-5 border-t border-foreground text-[0.875rem] tabular-nums text-muted-foreground">
+      <div aria-hidden className="relative h-5 border-t border-foreground jt-small tabular-nums text-muted-foreground">
         {Array.from({ length: 11 }, (_, n) => (
           <span key={n} className="absolute top-1.5 -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: at(n) }}>
             {n}
           </span>
         ))}
       </div>
-      <figcaption className="grid gap-x-6 gap-y-1 text-[0.875rem] leading-snug sm:grid-cols-3">
+      <figcaption className="grid gap-x-6 gap-y-1 jt-small leading-snug sm:grid-cols-3">
         <span>
           <span className="weight-medium">Under {reviewAt}</span> <span className="text-muted-foreground">dropped, never shown</span>
         </span>

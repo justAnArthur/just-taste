@@ -1,0 +1,125 @@
+/*
+ * just-taste's design tokens beyond modo-ui's colours: the type scale, space, buttons and the one field.
+ * DESIGN.md (repository root) says what each is for; this file is the single source of the values.
+ * Colours are modo-ui's roles (--background, --foreground, --muted, --muted-foreground, --border), light and dark by the
+ * visitor's system setting; nothing here redefines them.
+ */
+:root {
+  /* Space */
+  --jt-margin: clamp(1.25rem, 3vw, 2.5rem);
+  --jt-section-gap: 6.5rem; /* 104px on a phone */
+  --jt-gap: 1.5rem; /* grid gutter */
+  --jt-radius-picture: 6px;
+  --jt-radius-control: 8px;
+
+  /* Type: one family (modo-ui's sans), four working sizes and two display moments */
+  --jt-display: clamp(2.75rem, 1rem + 7.2vw, 8.5rem); /* ≈44px at 390, ≈120px at 1440 */
+  --jt-close: clamp(2.25rem, 1rem + 4.6vw, 6rem);
+  --jt-heading: clamp(2rem, 1rem + 2.8vw, 3.5rem); /* ≈32px at 390, ≈56px at 1440 */
+  --jt-title: 1.375rem; /* 22px: page titles on operate screens */
+  --jt-text: 1.125rem; /* 18px running text */
+  --jt-label: 1rem; /* 16px labels, controls, list names */
+  --jt-small: 0.875rem; /* 14px captions, the score */
+}
+@media (min-width: 1024px) {
+  :root {
+    --jt-section-gap: 11rem; /* 176px */
+  }
+}
+
+.jt-display {
+  font-size: var(--jt-display);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  text-wrap: balance;
+  margin-left: -0.05em; /* optical: big letters sit inside their box */
+}
+.jt-close {
+  font-size: var(--jt-close);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.jt-heading {
+  font-size: var(--jt-heading);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.jt-title {
+  font-size: var(--jt-title);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.jt-text {
+  font-size: var(--jt-text);
+  line-height: 1.55;
+  max-width: 62ch;
+}
+.jt-label {
+  font-size: var(--jt-label);
+  line-height: 1.35;
+}
+.jt-small {
+  font-size: var(--jt-small);
+  line-height: 1.35;
+}
+
+/* Buttons: flat, one fill, 8px corners, 48px tall (44px in dense operate screens: add jt-button-dense). */
+.jt-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--jt-radius-control);
+  padding-inline: 1.25rem;
+  font-size: var(--jt-label);
+  font-weight: 500;
+  background: var(--foreground);
+  color: var(--background);
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.jt-button:hover {
+  opacity: 0.85;
+}
+.jt-button:focus-visible,
+.jt-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.jt-button-quiet {
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  color: inherit;
+}
+.jt-button-dense {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+.jt-button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* A text link: underlined at rest, quietly. */
+.jt-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 30%, transparent);
+  text-underline-offset: 4px;
+  border-radius: 2px;
+  transition: text-decoration-color 150ms;
+}
+.jt-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The one field a page may have: dark on a light page; on a dark page a step lighter rather than a flipped band. */
+.jt-field {
+  background: light-dark(var(--foreground), var(--muted));
+  color: light-dark(var(--background), var(--foreground));
+}
