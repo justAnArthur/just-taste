@@ -42,7 +42,7 @@ export const Env = z
     /** The pipeline: how many candidates one day's run may capture and judge. */
     PIPELINE_DAILY_LIMIT: z.coerce.number().int().positive().default(50),
     /** Scores at or above publish; between review and publish wait for review; below review are rejected. */
-    JUDGE_PUBLISH_AT: z.coerce.number().min(0).max(10).default(8),
+    JUDGE_PUBLISH_AT: z.coerce.number().min(0).max(10).default(7.5),
     JUDGE_REVIEW_AT: z.coerce.number().min(0).max(10).default(6),
     /** Where web pages are captured: this machine's Chrome, or a Vercel Sandbox. Unset: a sandbox on Vercel, else local. */
     CAPTURER: z.enum(['local', 'sandbox']).optional(),
