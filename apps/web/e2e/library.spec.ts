@@ -2,15 +2,16 @@ import { expect, test } from '@playwright/test'
 
 test('the library shows published items with style and section pills', async ({ page }) => {
   await page.goto('/library')
-  await expect(page.getByTestId('item-card')).toHaveCount(4)
+  // Sites, interactions and images; sections have their own tab.
+  await expect(page.getByTestId('item-card')).toHaveCount(3)
   await expect(page.getByRole('link', { name: /Pending Atelier/ })).toHaveCount(0)
   const styles = page.getByRole('navigation', { name: 'Styles' })
-  await expect(styles.getByRole('link', { name: 'dark 2' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'pricing 1' })).toBeVisible()
+  await expect(styles.getByRole('link', { name: 'dark 1' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'hero 1' })).toBeVisible()
 
-  await styles.getByRole('link', { name: 'dark 2' }).click()
+  await styles.getByRole('link', { name: 'dark 1' }).click()
   await expect(page).toHaveURL(/style=dark/)
-  await expect(page.getByTestId('item-card')).toHaveCount(2)
+  await expect(page.getByTestId('item-card')).toHaveCount(1)
 
   await page.getByRole('navigation', { name: 'Kind' }).getByRole('link', { name: 'Sections' }).click()
   await expect(page).toHaveURL(/kind=section/)
@@ -26,7 +27,8 @@ test('search finds seeded items by their words', async ({ page }) => {
   await expect(page.getByTestId('item-card')).toHaveCount(1)
   await expect(page.getByTestId('item-card')).toHaveAttribute('href', '/i/e2e-bloom')
 
-  await page.goto('/library?q=no-such-thing')
+  // Not "no-such-thing": "no" starts "Noir", and words match at a word start.
+  await page.goto('/library?q=zyxwv')
   await expect(page.getByText('Nothing matches')).toBeVisible()
 })
 

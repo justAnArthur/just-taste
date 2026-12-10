@@ -76,6 +76,8 @@ if (import.meta.main) {
   const dir = process.argv[2]
   if (!dir) throw new Error('usage: bun e2e/seed.ts <pglite dir>')
   rmSync(dir, { recursive: true, force: true })
+  // Next's data cache outlives the dev server; a fresh database needs it gone too, or pages show the last run's items.
+  rmSync('.next/dev/cache/fetch-cache', { recursive: true, force: true })
   const url = `pglite://${dir}`
   const db = await connect(url)
   await migrate(db, url)

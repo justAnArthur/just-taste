@@ -61,7 +61,7 @@ test('an admin approves an item from the review queue into the library', async (
   await queued.getByRole('button', { name: 'Approve' }).click()
   await expect(page.getByText('The queue is empty')).toBeVisible()
   await page.goto('/library')
-  await expect(page.getByTestId('item-card')).toHaveCount(5)
+  await expect(page.getByTestId('item-card')).toHaveCount(4)
 })
 
 test('/review is not there for anyone else', async ({ page }, info) => {
