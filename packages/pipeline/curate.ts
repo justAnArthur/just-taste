@@ -1,5 +1,5 @@
 // Curating one candidate: capture → dedupe → triage → judge → (tag, embed, publish or queue for review) or reject.
-import { type Captured, env, type Item, type Judge, type MediaStore, type Tagger } from '@just-taste/core'
+import { type Captured, env, type Item, type Judge, keepsVideo, type MediaStore, type Tagger } from '@just-taste/core'
 import { type Db, itemColumns, db as openDb, schema, toItem } from '@just-taste/db'
 import { CaptureBlocked, captureWeb, NotAPage, RobotsDisallowed } from '@just-taste/ingest'
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm'
@@ -93,7 +93,8 @@ export async function adminSaves(db: Db, limit = 6, admins = env().ADMIN_EMAILS)
 export interface CurateDeps {
   db: Db
   media: MediaStore
-  capture(url: string): Promise<Captured>
+  /** Captures a page; a scroll video only when asked for (it is kept for few sites, so it is recorded after judging). */
+  capture(url: string, options?: { video?: boolean }): Promise<Captured>
   triage(captured: Captured): Promise<Triage>
   judge: Judge
   tagger: Tagger
@@ -101,7 +102,15 @@ export interface CurateDeps {
 }
 
 export async function defaultDeps(): Promise<CurateDeps> {
-  return { db: await openDb(), media: mediaStore(), capture: url => captureWeb(url), triage, judge, tagger, embedding: modelEmbedding }
+  return {
+    db: await openDb(),
+    media: mediaStore(),
+    capture: (url, options) => captureWeb(url, { video: options?.video ?? false }),
+    triage,
+    judge,
+    tagger,
+    embedding: modelEmbedding,
+  }
 }
 
 export interface Outcome {
@@ -155,10 +164,14 @@ export async function curateOne(url: string, deps?: CurateDeps): Promise<Outcome
     const verdict = await d.judge.judge(captured, { rubric, liked, disliked })
     const status = decide(verdict.score)
     const placement = { ...agent, status, score: verdict.score, judgeReasons: verdict.reasons }
-    const item =
-      status === 'rejected'
-        ? await persistRejected(db, captured, placement)
-        : await persist(db, d.media, captured, await d.tagger.tag(captured), placement, d.embedding)
+    let item: Item
+    if (status === 'rejected') item = await persistRejected(db, captured, placement)
+    else {
+      const tagged = await d.tagger.tag(captured)
+      // Motion is the point of this site: record its scroll now that it is known to be kept.
+      if (keepsVideo({ status, tags: tagged.tags }) && !captured.video) captured.video = (await d.capture(url, { video: true })).video
+      item = await persist(db, d.media, captured, tagged, placement, d.embedding)
+    }
     await settleCandidate(db, url, { status: 'captured', itemId: item.id, error: null })
     return { url, status, itemId: item.id, score: verdict.score, reason: verdict.reasons }
   } catch (error) {

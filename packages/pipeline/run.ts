@@ -34,7 +34,7 @@ export async function runDaily({
   const d = deps ?? (await defaultDeps())
   const discovered = await discover(d.db)
   // Workers overlap judging with capturing; browsers stay within `captures`, since each one is a whole Chrome.
-  const shared = { ...d, capture: limited(captures, d.capture) }
+  const shared: CurateDeps = { ...d, capture: limited(captures, (url: string, options?: { video?: boolean }) => d.capture(url, options)) }
   const queue = (await pendingCandidates(d.db, limit)).map(candidate => candidate.url)
   const outcomes: Outcome[] = []
   const worker = async () => {

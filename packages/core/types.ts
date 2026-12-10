@@ -1,6 +1,6 @@
 // The domain types every package shares, as zod schemas: the tagger's output is parsed with them.
 import { z } from 'zod'
-import { KINDS, MOTIONS, ORIGINS, PLATFORMS, SECTIONS, STATUSES, STYLES, VISIBILITIES } from './taxonomy.ts'
+import { KINDS, type Motion, MOTIONS, ORIGINS, PLATFORMS, SECTIONS, type Status, STATUSES, STYLES, VISIBILITIES } from './taxonomy.ts'
 
 export const Tags = z.object({
   styles: z.array(z.enum(STYLES)).max(5).default([]),
@@ -142,3 +142,10 @@ export type SearchQuery = z.input<typeof SearchQuery>
  * point at deleted files.
  */
 export const LIBRARY_CACHE_SECONDS = 600
+
+/** Motion a still picture can't show, so a scroll video is worth its storage. Not "scroll" or "hover": nearly every site has them. */
+export const MOVING_MOTIONS: readonly Motion[] = ['parallax', 'canvas', 'marquee', 'cursor', 'video']
+
+/** Only a published item whose motion is the point keeps a scroll video. */
+export const keepsVideo = (item: { status: Status; tags: Pick<Tags, 'motion'> }) =>
+  item.status === 'published' && (item.tags.motion ?? []).some(motion => MOVING_MOTIONS.includes(motion))

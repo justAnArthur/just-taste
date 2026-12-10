@@ -2,6 +2,7 @@
 import {
   type Captured,
   type Item,
+  keepsVideo,
   LIBRARY_CACHE_SECONDS,
   type MediaStore,
   type Origin,
@@ -81,7 +82,9 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
   const id = crypto.randomUUID()
   const access = placement.visibility === 'public' ? 'public' : 'private'
   const prefix = placement.ownerId ? `saves/${placement.ownerId}/${id}` : `library/${id}`
-  const { imageUrl, mobileImageUrl, videoUrl, embeddingImage, embeddingText, sections } = await storeCapture(media, captured, tagged, prefix, access, embedding)
+  // A scroll video is stored only where motion is the point (keepsVideo); a still page needs none.
+  const kept = keepsVideo({ status: placement.status, tags: tagged.tags }) ? captured : { ...captured, video: undefined }
+  const { imageUrl, mobileImageUrl, videoUrl, embeddingImage, embeddingText, sections } = await storeCapture(media, kept, tagged, prefix, access, embedding)
 
   const kind = captured.platform === 'web' ? 'site' : 'image'
   const publishedAt = placement.status === 'published' ? new Date() : null
@@ -165,16 +168,17 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
 }
 
 /** The curator's sites (published or waiting for review), oldest first, to capture again under the current rules. */
-export async function sitesToRecapture(db: Db, { withoutVideo = false } = {}): Promise<{ id: string; url: string }[]> {
+export async function sitesToRecapture(db: Db, { withoutVideo = false } = {}): Promise<{ id: string; url: string; video: boolean }[]> {
   const { item } = schema
   const rows = await db
-    .select({ id: item.id, url: item.sourceUrl })
+    .select({ id: item.id, url: item.sourceUrl, status: item.status, tags: item.tags })
     .from(item)
     .where(
       and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review']), withoutVideo ? isNull(item.videoUrl) : undefined),
     )
     .orderBy(asc(item.createdAt))
-  return rows.flatMap(row => (row.url ? [{ id: row.id, url: row.url }] : []))
+  // `withoutVideo`: the sites that should have a scroll video (keepsVideo) and have none, such as ones approved later.
+  return rows.filter(row => !withoutVideo || keepsVideo(row)).flatMap(row => (row.url ? [{ id: row.id, url: row.url, video: keepsVideo(row) }] : []))
 }
 
 /**
@@ -186,8 +190,9 @@ export async function recaptureSite(db: Db, media: MediaStore, siteId: string, c
   const { item } = schema
   const [site] = await db.select(itemColumns).from(item).where(eq(item.id, siteId))
   if (!site) throw new Error(`no site ${siteId}`)
-  // A capture that lost what the site had (its scroll video, when recording fails) keeps the old one whole.
-  if (site.videoUrl && !captured.video) throw new Error(`${site.sourceUrl}: the new capture has no scroll video; kept the old capture`)
+  // A site that should keep a scroll video and didn't get one (recording failed) keeps its old capture whole.
+  const wantVideo = keepsVideo(site)
+  if (wantVideo && !captured.video) throw new Error(`${site.sourceUrl}: the new capture has no scroll video; kept the old capture`)
   const old = await db
     .select({ id: item.id, tags: item.tags, imageUrl: item.imageUrl })
     .from(item)
@@ -204,7 +209,14 @@ export async function recaptureSite(db: Db, media: MediaStore, siteId: string, c
   // A fresh prefix: the old files stay served until the rows point at the new ones.
   const prefix = `library/${siteId}/${Date.now().toString(36)}`
   const access = site.visibility === 'public' ? 'public' : 'private'
-  const stored = await storeCapture(media, captured, { title: site.title, description: site.description ?? '', tags }, prefix, access, embedding)
+  const stored = await storeCapture(
+    media,
+    wantVideo ? captured : { ...captured, video: undefined },
+    { title: site.title, description: site.description ?? '', tags },
+    prefix,
+    access,
+    embedding,
+  )
 
   // A new section takes the id of an old one of the same kind, once.
   const unmatched = [...old]

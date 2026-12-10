@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Captured, MediaStore } from '@just-taste/core'
+import type { Captured, MediaStore, Motion } from '@just-taste/core'
 import { memoryDb, schema } from '@just-taste/db'
 import { dhash, normalise } from '@just-taste/ingest'
 import { eq } from 'drizzle-orm'
@@ -68,7 +68,7 @@ async function capture(url: string, background = '#202020', split = false): Prom
 
 const unit = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0))
 
-function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Captured>) {
+function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Captured>, motion: Motion[] = []) {
   const stored: string[] = []
   const removed: string[] = []
   const media: MediaStore = {
@@ -78,14 +78,15 @@ function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Cap
   const deps: CurateDeps = {
     db,
     media,
-    capture: async url => captures[url]!,
+    // Like the real capture: a scroll video only when asked for.
+    capture: async (url, options) => (options?.video ? captures[url]! : { ...captures[url]!, video: undefined }),
     triage: async () => ({ real: true, blocked: false, reason: 'a designed site' }),
     judge: { judge: async () => ({ score, reasons: 'crisp type' }) },
     tagger: {
       tag: async () => ({
         title: 'Example',
         description: 'Dark, typographic.',
-        tags: { styles: ['dark'], motion: [], palette: [], fonts: [], keywords: ['grain'] },
+        tags: { styles: ['dark'], motion, palette: [], fonts: [], keywords: ['grain'] },
       }),
     },
     embedding: { look: async () => unit, text: async () => unit },
@@ -102,17 +103,27 @@ test('a site that scores high is published with its sections and media', async (
   const site = items.find(item => item.kind === 'site')!
   expect(site).toMatchObject({ status: 'published', visibility: 'public', origin: 'agent', judgeReasons: 'crisp type' })
   expect(site.publishedAt).toBeInstanceOf(Date)
-  expect(site.videoUrl).toBe(`/media/library/${site.id}/scroll.webm`)
+  // A still site keeps no scroll video.
+  expect(site.videoUrl).toBeNull()
   expect(site.mobileImageUrl).toBe(`/media/library/${site.id}/mobile.webp`)
   expect(items.find(item => item.kind === 'section')).toMatchObject({ parentId: site.id, title: 'Example — Hero', tags: { section: 'hero', styles: ['dark'] } })
-  expect(stored).toEqual([
-    `library/${site.id}/image.webp`,
-    `library/${site.id}/mobile.webp`,
-    `library/${site.id}/scroll.webm`,
-    `library/${site.id}/0-hero.webp`,
-  ])
+  expect(stored).toEqual([`library/${site.id}/image.webp`, `library/${site.id}/mobile.webp`, `library/${site.id}/0-hero.webp`])
   const [candidate] = await db.select().from(schema.candidate)
   expect(candidate).toMatchObject({ status: 'captured', itemId: site.id, attempts: 1 })
+})
+
+test('a published site whose motion is the point gets its scroll recorded; one waiting for review does not', async () => {
+  const db = await memoryDb()
+  const published = fakes(db, 8.5, { 'https://m.test/': await capture('https://m.test/') }, ['parallax'])
+  const moving = await curateOne('https://m.test/', published.deps)
+  const [kept] = await db.select({ videoUrl: schema.item.videoUrl }).from(schema.item).where(eq(schema.item.id, moving.itemId!))
+  expect(kept!.videoUrl).toBe(`/media/library/${moving.itemId}/scroll.webm`)
+  const other = await memoryDb()
+  const review = fakes(other, 7, { 'https://r.test/': await capture('https://r.test/') }, ['parallax'])
+  const waiting = await curateOne('https://r.test/', review.deps)
+  expect(waiting.status).toBe('review')
+  const [none] = await other.select({ videoUrl: schema.item.videoUrl }).from(schema.item).where(eq(schema.item.id, waiting.itemId!))
+  expect(none!.videoUrl).toBeNull()
 })
 
 test('a middling score waits for review; a low one is rejected and keeps no media', async () => {
@@ -254,7 +265,7 @@ test("recapture puts new pictures and sections in place and keeps the site, its 
   const again = await capture('https://a.test/', '#f0f0f0')
   again.sections = [...again.sections!, { section: 'footer', title: 'Footer', image: again.image }]
 
-  expect(await sitesToRecapture(db)).toEqual([{ id: site.itemId!, url: 'https://a.test/' }])
+  expect(await sitesToRecapture(db)).toEqual([{ id: site.itemId!, url: 'https://a.test/', video: false }])
   const retired = retireMedia(deps.media, 0)
   await retired.retire(await recaptureSite(db, deps.media, site.itemId!, again, deps.embedding))
   await retired.drain()
@@ -277,7 +288,7 @@ test("recapture puts new pictures and sections in place and keeps the site, its 
 
 test('a recapture without the scroll video the site had keeps the old capture', async () => {
   const db = await memoryDb()
-  const { deps } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  const { deps } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') }, ['canvas'])
   const site = await curateOne('https://a.test/', deps)
   const [before] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
   const again = { ...(await capture('https://a.test/', '#f0f0f0')), video: undefined }

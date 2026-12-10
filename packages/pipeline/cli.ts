@@ -67,8 +67,8 @@ switch (command) {
     // keeps the old ones.
     const { captureWeb } = await import('@just-taste/ingest')
     const media = mediaStore()
-    const capture = limited(env().CAPTURE_CONCURRENCY, (url: string) => captureWeb(url))
-    // `recapture without-video`: only the sites whose scroll video is missing.
+    const capture = limited(env().CAPTURE_CONCURRENCY, (url: string, video: boolean) => captureWeb(url, { video }))
+    // `recapture without-video`: only the sites that should have a scroll video and have none.
     const sites = await sitesToRecapture(database, { withoutVideo: argument === 'without-video' })
     let done = 0
     let failed = 0
@@ -77,7 +77,7 @@ switch (command) {
     const worker = async () => {
       for (let site = queue.shift(); site; site = queue.shift()) {
         try {
-          await retired.retire(await recaptureSite(database, media, site.id, await capture(site.url)))
+          await retired.retire(await recaptureSite(database, media, site.id, await capture(site.url, site.video)))
           done++
           console.log(`recaptured ${site.url}`)
         } catch (error) {
