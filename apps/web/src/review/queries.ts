@@ -1,6 +1,6 @@
 // The review queue: items the judge scored between the review and publish thresholds, waiting for an admin.
 import type { Item } from '@just-taste/core'
-import { type Db, schema, toItem } from '@just-taste/db'
+import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
 import { and, desc, eq, sql } from 'drizzle-orm'
 
 const { item } = schema
@@ -9,7 +9,7 @@ export type Reviewed = Item & { judgeReasons: string | null }
 
 export async function reviewQueue(db: Db, limit = 60): Promise<Reviewed[]> {
   const rows = await db
-    .select()
+    .select(itemColumns)
     .from(item)
     .where(eq(item.status, 'review'))
     .orderBy(sql`${item.score} desc nulls last`, desc(item.createdAt))

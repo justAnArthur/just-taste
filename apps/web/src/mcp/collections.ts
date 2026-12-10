@@ -1,6 +1,6 @@
 // The viewer's collections, read straight from the collection tables.
 import type { Item } from '@just-taste/core'
-import { type Db, schema, toItem, visibleTo } from '@just-taste/db'
+import { type Db, itemColumns, schema, toItem, visibleTo } from '@just-taste/db'
 import { and, asc, count, desc, eq, or } from 'drizzle-orm'
 
 const { collection, collectionItem, item } = schema
@@ -31,7 +31,7 @@ export async function getCollection(
     .where(and(eq(collection.id, id), or(eq(collection.ownerId, viewerId), eq(collection.visibility, 'public'))))
   if (!found) return null
   const rows = await database
-    .select({ item })
+    .select({ item: itemColumns })
     .from(collectionItem)
     .innerJoin(item, eq(item.id, collectionItem.itemId))
     .where(and(eq(collectionItem.collectionId, id), visibleTo('all', viewerId)))

@@ -1,6 +1,6 @@
 // Collections: a user's named sets of items. Every write is scoped to the owner, so a stranger's id changes nothing.
 import type { Item } from '@just-taste/core'
-import { type Db, schema, toItem, visibleTo } from '@just-taste/db'
+import { type Db, itemColumns, schema, toItem, visibleTo } from '@just-taste/db'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 
 const { collection, collectionItem, item } = schema
@@ -71,7 +71,7 @@ export async function getCollection(db: Db, id: string, viewerId: string | null)
 export async function itemsOf(db: Db, collectionId: string, viewerId: string | null): Promise<Item[]> {
   const visible = visibleTo('all', viewerId)
   const rows = await db
-    .select({ item })
+    .select({ item: itemColumns })
     .from(collectionItem)
     .innerJoin(item, eq(item.id, collectionItem.itemId))
     .where(and(eq(collectionItem.collectionId, collectionId), visible))

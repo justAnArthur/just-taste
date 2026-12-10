@@ -1,6 +1,6 @@
 // Curating one candidate: capture → dedupe → triage → judge → (tag, embed, publish or queue for review) or reject.
 import { type Captured, env, type Item, type Judge, type MediaStore, type Tagger } from '@just-taste/core'
-import { type Db, db as openDb, schema, toItem } from '@just-taste/db'
+import { type Db, itemColumns, db as openDb, schema, toItem } from '@just-taste/db'
 import { CaptureBlocked, captureWeb, RobotsDisallowed } from '@just-taste/ingest'
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm'
 import { judge, tagger, triage, type Triage } from './ai.ts'
@@ -63,7 +63,7 @@ export async function adminReactions(db: Db, value: 1 | -1, limit = 6, admins = 
     .filter(Boolean)
   if (!emails.length) return []
   const rows = await db
-    .select({ item: schema.item })
+    .select({ item: itemColumns })
     .from(schema.reaction)
     .innerJoin(schema.item, eq(schema.item.id, schema.reaction.itemId))
     .innerJoin(schema.user, eq(schema.user.id, schema.reaction.userId))

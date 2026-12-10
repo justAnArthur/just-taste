@@ -1,13 +1,17 @@
 // Search over items: words (vector when an embedder is given, else text match), a look (vector), and filters.
 import { type Item, SearchQuery, type SearchService, type Tags } from '@just-taste/core'
-import { and, eq, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
 import { item } from './schema/index.ts'
 
 /** Turns words into a vector in the image space, so text can find a look. Optional: without it, words match text. */
 export type EmbedText = (text: string) => Promise<number[]>
 
-type Row = typeof item.$inferSelect
+const { embeddingImage: _image, embeddingText: _text, ...listed } = getTableColumns(item)
+/** Every item column but the two embeddings (about 20 KB a row as text), which only the database's own ranking needs. */
+export const itemColumns = listed
+
+type Row = Omit<typeof item.$inferSelect, 'embeddingImage' | 'embeddingText'>
 
 export function toItem(row: Row): Item {
   return {
@@ -83,7 +87,7 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       }
 
       const rows = await db
-        .select()
+        .select(itemColumns)
         .from(item)
         .where(and(...filters))
         .orderBy(order)
@@ -100,7 +104,7 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
 
     async get(itemId, viewerId) {
       const [row] = await db
-        .select()
+        .select(itemColumns)
         .from(item)
         .where(and(eq(item.id, itemId), visibleTo('all', viewerId)))
       return row ? toItem(row) : null
@@ -108,7 +112,7 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
 
     async sectionsOf(siteId, viewerId) {
       const rows = await db
-        .select()
+        .select(itemColumns)
         .from(item)
         .where(and(eq(item.parentId, siteId), visibleTo('all', viewerId)))
         .orderBy(item.createdAt)
