@@ -1,5 +1,5 @@
 // A web capture: robots.txt first, then a browser (local Chrome, or a Vercel Sandbox on Vercel), then the images.
-import { type Captured, env, SECTIONS, type Section } from '@just-taste/core'
+import { type Captured, env, fontName, SECTIONS, type Section } from '@just-taste/core'
 import { assertPublicHost, USER_AGENT } from '../http.ts'
 import { crop, dhash, distinctColours, hamming, isBlank, normalise, palette, widthOf } from '../image.ts'
 import { localCapturer } from './local.ts'
@@ -95,7 +95,7 @@ export async function assemble(sourceUrl: string, raw: RawCapture): Promise<Capt
     mobile,
     video: raw.video ? { bytes: new Uint8Array(Buffer.from(raw.video, 'base64')), contentType: 'video/webm' } : undefined,
     sections,
-    hints: { fonts: raw.fonts.slice(0, 6), palette: colours, framework: raw.framework },
+    hints: { fonts: [...new Set(raw.fonts.map(fontName).filter(Boolean))].slice(0, 6), palette: colours, framework: raw.framework },
     phash,
   }
 }

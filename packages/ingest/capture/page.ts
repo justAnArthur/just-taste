@@ -46,22 +46,84 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 })
     await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined)
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    // Most privacy-preserving choice only: reject / necessary-only. Never accept.
-    const reject =
-      /^\s*(reject|decline|deny|refuse)( all)?( cookies| optional cookies| non-essential( cookies)?)?\s*$|(only|necessary|essential) (cookies )?(only)?|continue without accepting|alle ablehnen|ablehnen|tout refuser|rechazar todo|rifiuta/i
-    for (const frame of page.frames()) {
-      const button = frame.locator('button, [role="button"], a[href="#"], input[type="button"]').filter({ hasText: reject }).first()
-      if (await button.isVisible().catch(() => false)) {
-        await button.click({ timeout: 2_000 }).catch(() => undefined)
-        break
-      }
-    }
-    // Banners that offered no reject button are hidden, not answered.
-    await page.addStyleTag({
-      content:
-        '#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#usercentrics-root,.cc-window,.cky-consent-container,#cookie-banner,#cookie-consent,[class*="cookie-banner" i],[class*="CookieBanner"],[id*="cookie-notice" i],[aria-label*="cookie" i][role="dialog"]{display:none!important}',
-    })
+    await dismissBanners(page)
   }
+
+  // Most privacy-preserving choice only: reject / necessary-only. Never accept.
+  const reject =
+    /^\s*(reject|decline|deny|refuse)( all)?( cookies| optional cookies| non-essential( cookies)?)?\s*$|(only|necessary|essential) (cookies )?(only)?|continue without accepting|do not consent|don.t consent|disagree( and close)?|i do not agree|alle ablehnen|ablehnen|tout refuser|rechazar todo|rifiuta/i
+
+  /** Banners often arrive a moment after load: look for a reject button for a few seconds, then hide what is left. */
+  const dismissBanners = async (page: import('playwright-core').Page) => {
+    for (let tries = 0; tries < 6; tries++) {
+      let clicked = false
+      for (const frame of page.frames()) {
+        const button = frame.locator('button, [role="button"], a[href="#"], input[type="button"]').filter({ hasText: reject }).first()
+        if (await button.isVisible().catch(() => false)) {
+          clicked = await button.click({ timeout: 2_000 }).then(
+            () => true,
+            () => false,
+          )
+          if (clicked) break
+        }
+      }
+      if (clicked) break
+      await page.waitForTimeout(500)
+    }
+    await hideBanners(page)
+  }
+
+  /**
+   * Banners that offered no reject button are hidden, not answered: known consent tools, and any fixed or sticky box
+   * that talks about cookies or consent. Through the DOM rather than a style tag, which a page's CSP may refuse.
+   */
+  const hideBanners = (page: import('playwright-core').Page) =>
+    page
+      .evaluate(() => {
+        const known =
+          '#onetrust-consent-sdk,#onetrust-banner-sdk,#CybotCookiebotDialog,#usercentrics-root,.cc-window,.cky-consent-container,#cookie-banner,#cookie-consent,[class*="cookie-banner" i],[class*="CookieBanner"],[class*="consent" i][role="dialog"],[id*="cookie-notice" i],[aria-label*="cookie" i][role="dialog"]'
+        const hide = (element: Element) => (element as HTMLElement).style.setProperty('display', 'none', 'important')
+        document.querySelectorAll(known).forEach(hide)
+        // A modal already open at load is an interruption (store locator, newsletter, age gate), never the design.
+        document.querySelectorAll('dialog[open], [aria-modal="true"]').forEach(hide)
+        const consentish = /cookie|consent|cmp|sp_message|privacy-manager|didomi|trustarc|quantcast/i
+        for (const element of document.querySelectorAll('body *')) {
+          const style = getComputedStyle(element)
+          if (style.position !== 'fixed' && style.position !== 'sticky') continue
+          const text = element.textContent ?? ''
+          // A consent tool by name: its box or its iframe (Sourcepoint, TrustArc…), whose text the page can't read.
+          const names = `${element.id} ${typeof element.className === 'string' ? element.className : ''} ${element instanceof HTMLIFrameElement ? `${element.name} ${element.title} ${element.src}` : ''}`
+          if (consentish.test(names)) hide(element)
+          else if (text.length < 1_500 && /cookie|consent/i.test(text)) hide(element)
+          else {
+            const box = element.getBoundingClientRect()
+            const media = element.querySelector('canvas, video, img, svg')
+            // A popup: a fixed box floating in the middle of the screen, touching no edge (navs, bars and chat
+            // buttons sit on an edge or in a corner).
+            const floating =
+              style.position === 'fixed' &&
+              text.trim().length > 0 &&
+              text.length < 1_500 &&
+              box.top > 40 &&
+              box.bottom < innerHeight - 40 &&
+              box.left > 16 &&
+              box.right < innerWidth - 16 &&
+              box.width > innerWidth * 0.2 &&
+              Math.abs(box.left + box.width / 2 - innerWidth / 2) < innerWidth * 0.1
+            // A popup's dimming layer: a translucent or blurring layer over the whole screen, empty or holding the
+            // popup itself (a short text, no pictures of its own).
+            const dimming =
+              style.position === 'fixed' &&
+              !media &&
+              text.length < 1_500 &&
+              box.width >= innerWidth * 0.9 &&
+              box.height >= innerHeight * 0.9 &&
+              (/rgba\([^)]*, 0?\.\d+\)/.test(style.backgroundColor) || style.backdropFilter !== 'none')
+            if (floating || dimming) hide(element)
+          }
+        }
+      })
+      .catch(() => undefined)
 
   const scrollThrough = (page: import('playwright-core').Page, limit: number, durationMs: number) =>
     page.evaluate(
@@ -81,14 +143,22 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
     )
 
   // Twice the CSS pixels, so the picture stays sharp on high-density screens.
-  const desktopContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, userAgent: options.userAgent, deviceScaleFactor: 2 })
+  // Reduced motion: many sites then render their final state at once instead of fading in (a blank hero otherwise).
+  // bypassCSP: our own hiding and measuring scripts must run on pages with strict policies.
+  const desktopContext = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    userAgent: options.userAgent,
+    deviceScaleFactor: 2,
+    reducedMotion: 'reduce',
+    bypassCSP: true,
+  })
   try {
     const page = await desktopContext.newPage()
     await settle(page)
     // Scroll once so lazy images and scroll-triggered reveals have rendered.
     await scrollThrough(page, options.maxHeight, 1_500)
     await page.evaluate(() => scrollTo(0, 0))
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(1_200)
 
     const found = await page.evaluate(() => {
       const hex = (value: string) => {
@@ -193,6 +263,8 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
     })
 
     const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), options.maxHeight)
+    // A banner that came late (on scroll, or after a timer) goes before the picture is taken.
+    await hideBanners(page)
     const desktop = await page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: 1440, height }, animations: 'disabled' })
     const finalUrl = page.url()
 
@@ -202,11 +274,18 @@ export async function capturePage(browser: Browser, url: string, options: PageOp
       isMobile: true,
       hasTouch: true,
       userAgent: `${options.userAgent} Mobile`,
+      reducedMotion: 'reduce',
+      bypassCSP: true,
     })
     let mobile: Buffer
     try {
       const mobilePage = await mobileContext.newPage()
       await settle(mobilePage)
+      // Lazy images below the first screen load only once scrolled to.
+      await scrollThrough(mobilePage, 844 * 3, 800)
+      await mobilePage.evaluate(() => scrollTo(0, 0))
+      await mobilePage.waitForTimeout(400)
+      await hideBanners(mobilePage)
       const mobileHeight = Math.min(await mobilePage.evaluate(() => document.documentElement.scrollHeight), 844 * 3)
       mobile = await mobilePage.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: 390, height: mobileHeight } })
     } finally {
