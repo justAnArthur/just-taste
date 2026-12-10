@@ -41,6 +41,6 @@ export const saves: Saves = createSaves({
   db: openDb,
   ingest,
   tagger,
-  media: { put: (...args) => mediaStore().put(...args) },
+  media: { put: (...args) => mediaStore().put(...args), remove: urls => mediaStore().remove(urls) },
   embedding: modelEmbedding,
 })

@@ -10,7 +10,7 @@ import sharp from 'sharp'
 import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendingCandidates } from './curate.ts'
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
-import { pruneSections } from './store.ts'
+import { pruneSections, requeueSites } from './store.ts'
 
 test('media keys can never leave the media folder', () => {
   const root = '/srv/app/.blob'
@@ -68,7 +68,11 @@ const unit = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0))
 
 function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Captured>) {
   const stored: string[] = []
-  const media: MediaStore = { put: async key => (stored.push(key), `/media/${key}`) }
+  const removed: string[] = []
+  const media: MediaStore = {
+    put: async key => (stored.push(key), `/media/${key}`),
+    remove: async urls => void removed.push(...urls),
+  }
   const deps: CurateDeps = {
     db,
     media,
@@ -84,7 +88,7 @@ function fakes(db: CurateDeps['db'], score: number, captures: Record<string, Cap
     },
     embedding: { look: async () => unit, text: async () => unit },
   }
-  return { deps, stored }
+  return { deps, stored, removed }
 }
 
 test('a site that scores high is published with its sections and media', async () => {
@@ -237,6 +241,16 @@ test('pruning removes stored sections that are strips, blank, or copies of the f
   ])
   const left = await db.select({ id: schema.item.id }).from(schema.item).where(eq(schema.item.parentId, 'site'))
   expect(left.map(row => row.id)).toEqual(['pricing'])
+})
+
+test('recapture sends published and review sites back to the curator and deletes their media', async () => {
+  const db = await memoryDb()
+  const { deps, stored, removed } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  await curateOne('https://a.test/', deps)
+  expect(await requeueSites(db, deps.media)).toEqual(['https://a.test/'])
+  expect(await db.select({ id: schema.item.id }).from(schema.item)).toEqual([])
+  expect(removed.sort()).toEqual(stored.map(key => `/media/${key}`).sort())
+  expect((await pendingCandidates(db, 10)).map(candidate => candidate.url)).toEqual(['https://a.test/'])
 })
 
 test('failed candidates come back after the pending ones until their attempts run out', async () => {

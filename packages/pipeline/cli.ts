@@ -1,11 +1,12 @@
-// The curator by hand: `bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune`.
+// The curator by hand: `bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune | recapture`.
 import { env } from '@just-taste/core'
 import { db, schema } from '@just-taste/db'
 import { curateOne, type Outcome, pendingCandidates } from './curate.ts'
 import { defaultRubric, seeds } from './data/index.ts'
 import { addCandidates, candidateHomepage, discover } from './discover.ts'
+import { mediaStore } from './media.ts'
 import { runDaily } from './run.ts'
-import { pruneSections } from './store.ts'
+import { pruneSections, requeueSites } from './store.ts'
 
 const print = (outcome: Outcome) =>
   console.log(
@@ -61,8 +62,15 @@ switch (command) {
     console.log(`${removed.length} sections removed`)
     break
   }
+  case 'recapture': {
+    // The next daily run captures, judges and tags them again.
+    const urls = await requeueSites(database, mediaStore())
+    for (const url of urls) console.log(`requeued ${url}`)
+    console.log(`${urls.length} sites requeued`)
+    break
+  }
   default:
-    console.log('usage: bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune')
+    console.log('usage: bun packages/pipeline/cli.ts seed [n] | discover | curate <url> | daily | prune | recapture')
     process.exitCode = 1
 }
 

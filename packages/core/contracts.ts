@@ -31,6 +31,8 @@ export interface Embedder {
 /** Where media goes: Vercel Blob, or `.blob/` locally. Returns a URL the browser can load. */
 export interface MediaStore {
   put(key: string, bytes: Uint8Array, contentType: string, access: 'public' | 'private'): Promise<string>
+  /** Deletes stored media by the URLs `put` returned. */
+  remove(urls: string[]): Promise<void>
 }
 
 /** One page of results. */

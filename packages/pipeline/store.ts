@@ -1,9 +1,9 @@
 // Writing a capture as items: the media to the store, then the item and its sections in one transaction.
 import type { Captured, Item, MediaStore, Origin, Status, Tags, Visibility } from '@just-taste/core'
-import { type Db, schema, toItem } from '@just-taste/db'
+import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
 import { readFile } from 'node:fs/promises'
 import { crop, dhash, rejectSection } from '@just-taste/ingest'
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, or } from 'drizzle-orm'
 import { embedLook, embedText, lookInWords } from './ai.ts'
 import { localMediaRoot, mediaPath } from './media.ts'
 
@@ -99,7 +99,7 @@ export async function persist(db: Db, media: MediaStore, captured: Captured, tag
         embeddingImage,
         embeddingText,
       })
-      .returning()
+      .returning(itemColumns)
     if (sections.length)
       await tx.insert(schema.item).values(
         sections.map(section => ({
@@ -142,8 +142,33 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
       width: captured.image.width,
       height: captured.image.height,
     })
-    .returning()
+    .returning(itemColumns)
   return toItem(row!)
+}
+
+/**
+ * Sends the curator's sites (published or waiting for review) back through the curator, so they are captured again
+ * under the current capture rules: their items and sections go, their media is deleted, their candidates are pending.
+ */
+export async function requeueSites(db: Db, media: MediaStore): Promise<string[]> {
+  const { item, candidate } = schema
+  const sites = await db
+    .select({ id: item.id, sourceUrl: item.sourceUrl })
+    .from(item)
+    .where(and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review'])))
+  if (!sites.length) return []
+  const ids = sites.map(site => site.id)
+  const stored = await db
+    .select({ imageUrl: item.imageUrl, mobileImageUrl: item.mobileImageUrl, videoUrl: item.videoUrl })
+    .from(item)
+    .where(or(inArray(item.id, ids), inArray(item.parentId, ids)))
+  await db.transaction(async tx => {
+    await tx.update(candidate).set({ status: 'pending', attempts: 0, itemId: null, error: null }).where(inArray(candidate.itemId, ids))
+    // Sections go with their site (on delete cascade).
+    await tx.delete(item).where(inArray(item.id, ids))
+  })
+  await media.remove(stored.flatMap(row => [row.imageUrl, row.mobileImageUrl, row.videoUrl]).filter((url): url is string => !!url))
+  return sites.map(site => site.sourceUrl ?? site.id)
 }
 
 /** Reads stored media back: a local `/media/<key>` file, or any https URL (Blob). */
@@ -164,11 +189,17 @@ export async function readMedia(url: string, root = localMediaRoot()): Promise<U
  */
 export async function pruneSections(db: Db, read: (url: string) => Promise<Uint8Array> = readMedia) {
   const removed: { id: string; title: string; reason: string }[] = []
-  const sites = await db.select().from(schema.item).where(eq(schema.item.kind, 'site'))
+  const sites = await db.select(itemColumns).from(schema.item).where(eq(schema.item.kind, 'site'))
   for (const site of sites) {
-    const sections = await db.select().from(schema.item).where(eq(schema.item.parentId, site.id)).orderBy(asc(schema.item.createdAt), asc(schema.item.title))
+    const sections = await db
+      .select(itemColumns)
+      .from(schema.item)
+      .where(eq(schema.item.parentId, site.id))
+      .orderBy(asc(schema.item.createdAt), asc(schema.item.title))
     if (!sections.length || !site.imageUrl) continue
-    const firstScreen = await crop(await read(site.imageUrl), { x: 0, y: 0, width: site.width ?? 1440, height: 900 })
+    const width = site.width ?? 1440
+    // Older captures are 1440 px wide, newer ones 2880 (2x): the first screen is 900 CSS pixels tall either way.
+    const firstScreen = await crop(await read(site.imageUrl), { x: 0, y: 0, width, height: (900 * width) / 1440 })
     const seen = [await dhash(firstScreen.bytes)]
     for (const section of sections) {
       if (!section.imageUrl || !section.width || !section.height) continue

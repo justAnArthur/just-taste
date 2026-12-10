@@ -1,6 +1,6 @@
 // Where media goes: Vercel Blob when a token is set, else files under apps/web/.blob served by the app at /media/<key>.
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { env, type MediaStore } from '@just-taste/core'
 
@@ -34,6 +34,13 @@ export function localMediaStore(root = localMediaRoot()): MediaStore {
       await writeFile(path, bytes)
       return `/media/${key}`
     },
+    async remove(urls) {
+      for (const url of urls) {
+        const path = url.startsWith('/media/') ? mediaPath(root, url.slice('/media/'.length)) : null
+        if (!path) throw new Error(`not local media: ${url}`)
+        await rm(path, { force: true })
+      }
+    },
   }
 }
 
@@ -51,6 +58,11 @@ export function blobMediaStore(token: string): MediaStore {
         allowOverwrite: access === 'public',
       })
       return blob.url
+    },
+    async remove(urls) {
+      if (!urls.length) return
+      const { del } = await import('@vercel/blob')
+      await del(urls, { token })
     },
   }
 }
