@@ -12,7 +12,7 @@ const placeholder = (label: string, background: string, width: number, height: n
 
 const tags = (patch: Partial<Tags>): Tags => ({ styles: [], motion: [], palette: [], fonts: [], keywords: [], ...patch })
 
-const base = { origin: 'agent' as const, platform: 'web' as const, status: 'published' as const, width: 1200, height: 900, publishedAt: new Date() }
+const base = { origin: 'agent' as const, platform: 'web' as const, status: 'published' as const, score: 8.1, width: 1200, height: 900, publishedAt: new Date() }
 
 export const SEEDED = [
   {

@@ -42,14 +42,15 @@ test('an item page shows its details and its sections', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Like' })).toHaveCount(0)
 })
 
-test('the landing page explains just-taste and shows the newest sites', async ({ page }) => {
+test('the landing page explains just-taste with the newest sites and their scores', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Design from references, not defaults.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Taste your agent can look up.' })).toBeVisible()
   await expect(page.getByText('npx skills add justAnArthur/just-taste').first()).toBeVisible()
   await expect(page.getByText(/\/api\/mcp$/).first()).toBeVisible()
-  const newest = page.getByRole('region', { name: 'Newest in the library' })
+  const newest = page.getByRole('list', { name: 'Newest in the library' })
   await expect(newest.getByRole('link', { name: /Noir Studio/ })).toBeVisible()
   await expect(newest.getByRole('link', { name: /Pending Atelier/ })).toHaveCount(0)
-  await page.getByRole('link', { name: /Browse the library/ }).click()
+  await expect(page.getByRole('heading', { name: 'Most of what it finds never shows.' })).toBeVisible()
+  await page.getByRole('link', { name: 'Browse the library' }).click()
   await expect(page).toHaveURL(/\/library$/)
 })
