@@ -1,5 +1,5 @@
 // The models, through AI Gateway: triage (cheap), the judge, the tagger and the embedder.
-import { type Captured, EMBEDDING_DIMENSIONS, type Embedder, env, type Item, type Judge, type Tagger, Tags, Verdict } from '@just-taste/core'
+import { brandName, type Captured, EMBEDDING_DIMENSIONS, type Embedder, env, type Item, type Judge, type Tagger, Tags, Verdict } from '@just-taste/core'
 import { forModel } from '@just-taste/ingest'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { embed, type FilePart, generateText, type LanguageModel, Output, type TextPart } from 'ai'
@@ -135,7 +135,8 @@ export const tagger: Tagger = {
     // What the page itself said beats what the model guesses from pixels.
     const hints = captured.hints ?? {}
     return {
-      title: output.title,
+      // Models sometimes hand back the page title; a site is named by its brand.
+      title: captured.platform === 'web' ? brandName(output.title, captured.sourceUrl) : output.title,
       description: output.description,
       tags: Tags.parse({
         ...output.tags,

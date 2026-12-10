@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import sharp from 'sharp'
-import { assemble, isAllowed, isBotCheck, runnerScript } from './capture/index.ts'
+import { assemble, isAllowed, isBotCheck, isSignInWall, runnerScript } from './capture/index.ts'
 import { fixture } from './fixtures/index.ts'
 import { assertPublicHost, isPublicUrl, readCapped, readMeta } from './http.ts'
 import { fromUpload, ingest, resolverFor } from './index.ts'
@@ -243,4 +243,13 @@ test('the sandbox runner ships a capturePage that imports nothing, so a bundler 
 test('bot-check titles are recognised; real titles are not', () => {
   for (const title of ['Just a moment...', 'Attention Required! | Cloudflare', 'Access Denied', 'DDoS-Guard']) expect(isBotCheck(title)).toBe(true)
   for (const title of ['Linear – Plan and build products', 'Nothing | UK', 'Momentum']) expect(isBotCheck(title)).toBe(false)
+})
+
+test('a homepage that lands on a sign-in page is recognised', () => {
+  expect(isSignInWall('https://claude.ai/', 'https://claude.ai/login', 'Claude')).toBe(true)
+  expect(isSignInWall('https://claude.ai/', 'https://claude.ai/', 'Sign in or create an account | Claude.ai')).toBe(true)
+  expect(isSignInWall('https://linear.app/', 'https://linear.app/', 'Linear – Plan and build products')).toBe(false)
+  // A page asked for by its own sign-in address is what was asked for.
+  expect(isSignInWall('https://example.com/login', 'https://example.com/login', 'Example')).toBe(false)
+  expect(isSignInWall('https://authentik.example/', 'https://authentik.example/', 'Authentik')).toBe(false)
 })

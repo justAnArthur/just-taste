@@ -30,6 +30,30 @@ export const fontName = (font: string) =>
 
 const unique = <T>(values: T[]) => [...new Set(values)]
 
+const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/**
+ * A site's name, not its page title: of "Home \\ Anthropic", "Homepage - Monument" or "Descript: AI Video & Audio
+ * Editor", the part that names the site's domain. A title with no such part is kept as it is.
+ */
+export function brandName(title: string, url: string | null | undefined): string {
+  if (!url) return title.trim()
+  let host: string
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return title.trim()
+  }
+  const label = squash(host.split('.').slice(0, -1).join('') || host)
+  const parts = title
+    .split(/\s+[|\\·–—-]\s+|:\s+/)
+    .map(part => part.trim())
+    .filter(Boolean)
+  if (parts.length < 2) return title.trim()
+  const named = parts.find(part => squash(part) === label) ?? parts.find(part => label.length >= 3 && squash(part).includes(label))
+  return named ?? title.trim()
+}
+
 /** Tags without repeats (models sometimes list a style three times) and fonts by their real names. */
 export const tidyTags = (tags: Tags): Tags => ({
   ...tags,

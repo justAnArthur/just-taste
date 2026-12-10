@@ -32,12 +32,22 @@ export class CaptureBlocked extends Error {}
 const BOT_CHECK = /^(just a moment|attention required|access denied|checking your browser|verifying you are human|security check|ddos-guard)\b/i
 export const isBotCheck = (title: string) => BOT_CHECK.test(title.trim())
 
+/** The site is not a page to judge: it sends visitors to a sign-in page. Not retried, unlike a bot check. */
+export class NotAPage extends Error {}
+
+const SIGN_IN_PATH = /\/(log-?in|sign-?in|sign-?up|auth|sso)(\/|$)/i
+const SIGN_IN_TITLE = /^(log ?in|sign ?in|sign ?up|create an account)\b/i
+/** A homepage that redirected to, or is, a sign-in page ("Sign in or create an account | Claude.ai"). */
+export const isSignInWall = (requested: string, landed: string, title: string) =>
+  SIGN_IN_TITLE.test(title.trim()) || (SIGN_IN_PATH.test(new URL(landed || requested).pathname) && !SIGN_IN_PATH.test(new URL(requested).pathname))
+
 export async function captureWeb(url: string, { video = true, using = capturer() }: { video?: boolean; using?: Capturer } = {}): Promise<Captured> {
   const target = new URL(url)
   await assertPublicHost(target)
   if (!(await mayCapture(target))) throw new RobotsDisallowed(`robots.txt disallows ${url}`)
   const raw = await using.capture(target.href, { userAgent: BROWSER_AGENT, maxHeight: MAX_PAGE_HEIGHT, video })
   if (isBotCheck(raw.title)) throw new CaptureBlocked(`${url} showed a bot check ("${raw.title}")`)
+  if (isSignInWall(target.href, raw.url, raw.title)) throw new NotAPage(`${url} is a sign-in page ("${raw.title}")`)
   return assemble(url, raw)
 }
 

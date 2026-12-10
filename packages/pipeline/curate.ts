@@ -1,7 +1,7 @@
 // Curating one candidate: capture → dedupe → triage → judge → (tag, embed, publish or queue for review) or reject.
 import { type Captured, env, type Item, type Judge, type MediaStore, type Tagger } from '@just-taste/core'
 import { type Db, itemColumns, db as openDb, schema, toItem } from '@just-taste/db'
-import { CaptureBlocked, captureWeb, RobotsDisallowed } from '@just-taste/ingest'
+import { CaptureBlocked, captureWeb, NotAPage, RobotsDisallowed } from '@just-taste/ingest'
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm'
 import { judge, tagger, triage, type Triage } from './ai.ts'
 import { defaultRubric } from './data/index.ts'
@@ -163,7 +163,7 @@ export async function curateOne(url: string, deps?: CurateDeps): Promise<Outcome
     return { url, status, itemId: item.id, score: verdict.score, reason: verdict.reasons }
   } catch (error) {
     const message = (error as Error).message.slice(0, 1_000)
-    if (error instanceof RobotsDisallowed) {
+    if (error instanceof RobotsDisallowed || error instanceof NotAPage) {
       await settleCandidate(db, url, { status: 'skipped', error: message })
       return { url, status: 'skipped', reason: message }
     }
