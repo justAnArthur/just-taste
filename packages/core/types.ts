@@ -136,3 +136,9 @@ export const SearchQuery = z.object({
   cursor: z.string().optional(),
 })
 export type SearchQuery = z.input<typeof SearchQuery>
+
+/**
+ * How long the web app may serve a cached library page. Media an item stops using must outlive it, or cached pages
+ * point at deleted files.
+ */
+export const LIBRARY_CACHE_SECONDS = 600
