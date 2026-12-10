@@ -1,5 +1,5 @@
 // Search over items: words (vector when an embedder is given, else text match), a look (vector), and filters.
-import { type Item, SearchQuery, type SearchService, type Tags } from '@just-taste/core'
+import { type Item, SearchQuery, type SearchService, type Tags, tidyTags } from '@just-taste/core'
 import { and, eq, getTableColumns, inArray, isNotNull, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
 import { item } from './schema/index.ts'
@@ -26,7 +26,7 @@ export function toItem(row: Row): Item {
     authorHandle: row.authorHandle,
     title: row.title,
     description: row.description,
-    tags: row.tags,
+    tags: tidyTags(row.tags),
     parentId: row.parentId,
     score: row.score,
     imageUrl: row.imageUrl,

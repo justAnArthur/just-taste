@@ -19,6 +19,27 @@ export const Tags = z.object({
 })
 export type Tags = z.infer<typeof Tags>
 
+/** A webfont's build hash is not part of its name: "Waldenburg-75357948a2b6a39b", "__Inter_d65c78" and "__Inter_Fallback_d65c78" are Inter and Waldenburg. */
+export const fontName = (font: string) =>
+  font
+    .replace(/^__/, '')
+    .replace(/[-_][0-9a-f]{6,}$/i, '')
+    .replace(/_Fallback$/i, '')
+    .replace(/_/g, ' ')
+    .trim()
+
+const unique = <T>(values: T[]) => [...new Set(values)]
+
+/** Tags without repeats (models sometimes list a style three times) and fonts by their real names. */
+export const tidyTags = (tags: Tags): Tags => ({
+  ...tags,
+  styles: unique(tags.styles ?? []),
+  motion: unique(tags.motion ?? []),
+  palette: unique(tags.palette ?? []),
+  fonts: unique((tags.fonts ?? []).map(fontName).filter(Boolean)),
+  keywords: unique(tags.keywords ?? []),
+})
+
 /** An item: one reference in the library, or in someone's saves. */
 export const Item = z.object({
   id: z.string(),
