@@ -1,7 +1,8 @@
 // The models, through AI Gateway: triage (cheap), the judge, the tagger and the embedder.
 import { type Captured, EMBEDDING_DIMENSIONS, type Embedder, env, type Item, type Judge, type Tagger, Tags, Verdict } from '@just-taste/core'
 import { forModel } from '@just-taste/ingest'
-import { embed, type FilePart, generateText, Output, type TextPart } from 'ai'
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
+import { embed, type FilePart, generateText, type LanguageModel, Output, type TextPart } from 'ai'
 import { z } from 'zod'
 
 /** Vision models read JPEG/PNG/WebP, not every format we store, and not 8000px pages: send the top, as JPEG. */
@@ -17,6 +18,14 @@ async function pictures(captured: Captured): Promise<FilePart[]> {
   return [await picture(captured.image.bytes), ...(mobile ? [await picture(mobile.bytes, 1_688)] : [])]
 }
 
+/** A model id from the environment: `zai:<id>` goes to Z.ai, anything else to AI Gateway. */
+export function languageModel(id: string): LanguageModel {
+  if (!id.startsWith('zai:')) return id
+  const { ZAI_API_KEY, ZAI_BASE_URL } = env()
+  if (!ZAI_API_KEY) throw new Error(`${id} needs ZAI_API_KEY`)
+  return createOpenAICompatible({ name: 'zai', baseURL: ZAI_BASE_URL, apiKey: ZAI_API_KEY, supportsStructuredOutputs: true }).chatModel(id.slice('zai:'.length))
+}
+
 const Triage = z.object({
   real: z.boolean().describe('true for a real, designed website or design work; false for a parked domain, error page, login wall, or blank/broken page'),
   blocked: z.boolean().describe('true when the screenshot is a bot check, CAPTCHA, firewall block or access-denied page shown instead of the site'),
@@ -27,7 +36,7 @@ export type Triage = z.infer<typeof Triage>
 /** A cheap first look: is this a real, designed page at all? */
 export async function triage(captured: Captured): Promise<Triage> {
   const { output } = await generateText({
-    model: env().MODEL_TRIAGE,
+    model: languageModel(env().MODEL_TRIAGE),
     output: Output.object({ schema: Triage }),
     messages: [
       {
@@ -77,7 +86,7 @@ export const judge: Judge = {
     if (likedPictures.length) content.push({ type: 'text', text: 'Liked examples:' }, ...likedPictures)
     if (dislikedPictures.length) content.push({ type: 'text', text: 'Disliked examples:' }, ...dislikedPictures)
     const { output } = await generateText({
-      model: env().MODEL_JUDGE,
+      model: languageModel(env().MODEL_JUDGE),
       instructions: `You are the judge of just-taste, a library of exceptionally well-designed websites and design work. Be strict: most of the web is average, and average scores below 6.\n\n${rubric}`,
       output: Output.object({ schema: Verdict }),
       messages: [{ role: 'user', content }],
@@ -99,7 +108,7 @@ const Tagged = z.object({
 export const tagger: Tagger = {
   async tag(captured) {
     const { output } = await generateText({
-      model: env().MODEL_JUDGE,
+      model: languageModel(env().MODEL_JUDGE),
       output: Output.object({ schema: Tagged }),
       instructions:
         'You tag design references for a searchable library. Use only the allowed values for styles, section and motion. Pick 1–5 styles. Keywords are concrete visual traits ("bento grid", "serif headline", "noise texture", "oversized type"), lowercase.',

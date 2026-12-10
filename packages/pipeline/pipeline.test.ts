@@ -7,6 +7,7 @@ import { memoryDb, schema } from '@just-taste/db'
 import { dhash, normalise } from '@just-taste/ingest'
 import { eq } from 'drizzle-orm'
 import sharp from 'sharp'
+import { languageModel } from './ai.ts'
 import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendingCandidates } from './curate.ts'
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
@@ -262,4 +263,18 @@ test('failed candidates come back after the pending ones until their attempts ru
     { url: 'https://done.example/', normalized: 'done.example', discoveredFrom: 'seed', status: 'captured' },
   ])
   expect((await pendingCandidates(db, 10)).map(candidate => candidate.url)).toEqual(['https://new.example/', 'https://failed.example/'])
+})
+
+test('zai: models go to Z.ai and need its key; other ids go to the gateway as they are', () => {
+  const saved = process.env.ZAI_API_KEY
+  try {
+    expect(languageModel('anthropic/claude-sonnet-5.5')).toBe('anthropic/claude-sonnet-5.5')
+    delete process.env.ZAI_API_KEY
+    expect(() => languageModel('zai:glm-5.4')).toThrow('ZAI_API_KEY')
+    process.env.ZAI_API_KEY = 'test-key'
+    expect(languageModel('zai:glm-5.4')).toMatchObject({ modelId: 'glm-5.4', provider: 'zai.chat' })
+  } finally {
+    if (saved === undefined) delete process.env.ZAI_API_KEY
+    else process.env.ZAI_API_KEY = saved
+  }
 })

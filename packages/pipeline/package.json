@@ -11,6 +11,7 @@
     ".": "./index.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.103",
     "@just-taste/core": "workspace:*",
     "@just-taste/db": "workspace:*",
     "@just-taste/ingest": "workspace:*",

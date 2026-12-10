@@ -34,6 +34,9 @@ export const Env = z
 
     /** AI Gateway. On Vercel, OIDC authenticates instead. */
     AI_GATEWAY_API_KEY: z.string().optional(),
+    /** Z.ai (OpenAI-compatible), for models named `zai:<id>`, e.g. MODEL_JUDGE=zai:glm-5.4. Everything else goes through AI Gateway. */
+    ZAI_API_KEY: z.string().optional(),
+    ZAI_BASE_URL: z.url().default('https://api.z.ai/api/coding/paas/v4'),
     MODEL_TRIAGE: z.string().default('anthropic/claude-haiku-5.5'),
     MODEL_JUDGE: z.string().default('anthropic/claude-sonnet-5.5'),
     /** A multimodal embedding model: images and text land in one space, so words can find a look. */
