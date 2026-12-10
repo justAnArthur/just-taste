@@ -8,7 +8,7 @@ import { imageCapture } from './image.ts'
 import { pinterest } from './pinterest.ts'
 import { x } from './x.ts'
 
-export { assemble, CaptureBlocked, captureWeb, capturer, type Capturer, isBotCheck, RobotsDisallowed, web } from './web.ts'
+export { assemble, CaptureBlocked, captureWeb, capturer, type Capturer, isBotCheck, isSignInWall, NotAPage, RobotsDisallowed, web } from './web.ts'
 export { isAllowed, mayCapture, rejectSection, rulesFor, runnerScript } from './capture/index.ts'
 export { crop, dhash, forModel, hamming, type Image, imageCapture, isBlank, normalise, palette } from './image.ts'
 export { decodeEntities, followRedirects, getText, isPublicUrl, readCapped, readMeta, USER_AGENT } from './http.ts'

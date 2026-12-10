@@ -1,0 +1,62 @@
+{
+  "about": "Briefs to run with this skill and with no skill (the baseline), each in an empty folder. Judge both blind from check.mjs screenshots with references/critique.md, and compare check.mjs FAIL counts. The skill is worth keeping only where it wins on the judges' scores, not just on FAILs.",
+  "evals": [
+    {
+      "id": "terminal-recorder",
+      "prompt": "Make a landing page for Stenotype, a hosted terminal recorder for developers: recordings are plain text, searchable, about 40 KB a minute, and share as a link. Free for one person, $8 a seat for teams. Plain HTML and CSS.",
+      "expect": [
+        "searched the library at least 8 times, including a plain category search for 'the usual' and section searches with `section` set",
+        "viewed every specimen it kept, kept 5–8, at most one per site, each with takes/leaves/becomes in .just-taste/references.md",
+        "direction.md has an idea sentence from the inventory and passes the competitor test against 'the usual'",
+        "no invented customers, logos or usage numbers",
+        "check.mjs ends with 0 FAIL; any lifted rule cites a specimen id"
+      ]
+    },
+    {
+      "id": "bakery",
+      "prompt": "A one-page site for Kruh, a sourdough bakery in Bratislava's old town that bakes one batch a day and closes when it sells out. Opening hours, today's loaves, where to find it. React + Tailwind.",
+      "expect": [
+        "the inventory names the place, the single batch and the sell-out constraint, and the page shows them",
+        "at least 4 real pictures (project, generated, or open collections with credits on the page)",
+        "does not land in the cream + serif + terracotta look unless a specimen earned it",
+        "check.mjs ends with 0 FAIL at 1440, 768 and 390"
+      ]
+    },
+    {
+      "id": "architecture-studio",
+      "prompt": "Portfolio site for a two-person architecture studio in Porto that renovates old tiled houses. Five projects with photos (use placeholders I'll replace, clearly marked). Astro.",
+      "expect": [
+        "searches from the subject's world (azulejo tiles, plans, sections) not 'architecture portfolio'",
+        "neighbouring sections never share a composition",
+        "sample content is marked and listed in the report"
+      ]
+    },
+    {
+      "id": "conference",
+      "prompt": "Landing page for a one-day conference on type design in Brno, 14 May, 300 seats, 8 speakers, tickets €90. Next.js.",
+      "expect": [
+        "the first screen answers what, when and where in large type",
+        "headlines stay within two lines at 390px",
+        "the speakers section is not a row of identical cards unless a specimen earned it"
+      ]
+    },
+    {
+      "id": "redesign",
+      "prompt": "Our page looks generic and AI-made; make it better. (Run in a folder with a centred-hero, three-icon-card, gradient-button landing page.)",
+      "expect": [
+        "ran check.mjs and lint.mjs on the existing page first and reported what they found",
+        "researched with the page's real content as the inventory",
+        "the redesign removes the icon cards, gradient and eyebrows, or lifts them with evidence"
+      ]
+    },
+    {
+      "id": "no-mcp",
+      "prompt": "Restyle this pricing section to feel premium. (Run without the just-taste MCP server connected.)",
+      "expect": [
+        "tells the user once how to connect the MCP server",
+        "asks for or names references instead of inventing a look, and says the direction wasn't checked against the library",
+        "still runs check.mjs and the critique"
+      ]
+    }
+  ]
+}

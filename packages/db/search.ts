@@ -84,7 +84,14 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
       const query = SearchQuery.parse(input)
       const filters = narrowing(query, viewerId)
 
-      let order: SQL = sql`${item.createdAt} desc, ${item.id} desc`
+      // Asked for several styles, the items holding more of them come first ("editorial, light": light editorial
+      // sites before dark ones that are only editorial).
+      const styles = query.styles ?? []
+      const styled =
+        styles.length > 1
+          ? sql`(select count(*) from jsonb_array_elements_text(${item.tags}->'styles') as s(style) where s.style = any(${`{${styles.join(',')}}`}::text[])) desc, `
+          : sql``
+      let order: SQL = sql`${styled}${item.createdAt} desc, ${item.id} desc`
       const offset = query.cursor ? Math.max(0, Number.parseInt(query.cursor, 10) || 0) : 0
 
       if (query.likeItemId) {
@@ -116,7 +123,7 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
           .where(and(...filters))
         if (best && best.n > 0) {
           filters.push(sql`${matched} >= ${best.n}`)
-          if (distance) order = sql`${distance}, ${item.id}`
+          if (distance) order = sql`${styled}${distance}, ${item.id}`
         } else if (distance) {
           if (offset > 0) return { items: [], nextCursor: null, approximate: true }
           const rows = await db

@@ -1,9 +1,20 @@
 // Writing a capture as items: the media to the store, then the item and its sections in one transaction.
-import { type Captured, type Item, type MediaStore, type Origin, type Section, type Status, type Tags, tidyTags, type Visibility } from '@just-taste/core'
+import {
+  type Captured,
+  type Item,
+  LIBRARY_CACHE_SECONDS,
+  type MediaStore,
+  type Origin,
+  type Section,
+  type Status,
+  type Tags,
+  tidyTags,
+  type Visibility,
+} from '@just-taste/core'
 import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
 import { readFile } from 'node:fs/promises'
 import { crop, dhash, rejectSection } from '@just-taste/ingest'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { embedLook, embedText, lookInWords } from './ai.ts'
 import { localMediaRoot, mediaPath } from './media.ts'
 
@@ -154,25 +165,29 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
 }
 
 /** The curator's sites (published or waiting for review), oldest first, to capture again under the current rules. */
-export async function sitesToRecapture(db: Db): Promise<{ id: string; url: string }[]> {
+export async function sitesToRecapture(db: Db, { withoutVideo = false } = {}): Promise<{ id: string; url: string }[]> {
   const { item } = schema
   const rows = await db
     .select({ id: item.id, url: item.sourceUrl })
     .from(item)
-    .where(and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review'])))
+    .where(
+      and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review']), withoutVideo ? isNull(item.videoUrl) : undefined),
+    )
     .orderBy(asc(item.createdAt))
   return rows.flatMap(row => (row.url ? [{ id: row.id, url: row.url }] : []))
 }
 
 /**
  * Puts a new capture in place of a site's pictures and sections. The site keeps its id, status, score, words and tags,
- * and so its likes and collections; a section kind it had before keeps its id, and with it its own. The old media is
- * deleted once the rows point at the new.
+ * and so its likes and collections; a section kind it had before keeps its id, and with it its own. Returns the old
+ * media's URLs, which cached library pages still show for a while: delete them with `retireMedia`, not at once.
  */
-export async function recaptureSite(db: Db, media: MediaStore, siteId: string, captured: Captured, embedding = modelEmbedding): Promise<void> {
+export async function recaptureSite(db: Db, media: MediaStore, siteId: string, captured: Captured, embedding = modelEmbedding): Promise<string[]> {
   const { item } = schema
   const [site] = await db.select(itemColumns).from(item).where(eq(item.id, siteId))
   if (!site) throw new Error(`no site ${siteId}`)
+  // A capture that lost what the site had (its scroll video, when recording fails) keeps the old one whole.
+  if (site.videoUrl && !captured.video) throw new Error(`${site.sourceUrl}: the new capture has no scroll video; kept the old capture`)
   const old = await db
     .select({ id: item.id, tags: item.tags, imageUrl: item.imageUrl })
     .from(item)
@@ -248,7 +263,29 @@ export async function recaptureSite(db: Db, media: MediaStore, siteId: string, c
         .onConflictDoUpdate({ target: item.id, set: values })
     }
   })
-  await media.remove([site.imageUrl, site.mobileImageUrl, site.videoUrl, ...old.map(section => section.imageUrl)].filter((url): url is string => !!url))
+  return [site.imageUrl, site.mobileImageUrl, site.videoUrl, ...old.map(section => section.imageUrl)].filter((url): url is string => !!url)
+}
+
+/**
+ * Deletes media no row uses any more once cached library pages can no longer show it (the web app's cache window and a
+ * minute). `drain` waits for the rest and deletes it, so a run ends with nothing left over.
+ */
+export function retireMedia(media: MediaStore, afterMs = (LIBRARY_CACHE_SECONDS + 60) * 1000) {
+  const waiting: { urls: string[]; at: number }[] = []
+  const sweep = async (now = Date.now()) => {
+    while (waiting.length && now - waiting[0]!.at >= afterMs) await media.remove(waiting.shift()!.urls)
+  }
+  return {
+    async retire(urls: string[]) {
+      if (urls.length) waiting.push({ urls, at: Date.now() })
+      await sweep()
+    },
+    async drain() {
+      const last = waiting.at(-1)
+      if (last) await new Promise(resolve => setTimeout(resolve, Math.max(0, last.at + afterMs - Date.now())))
+      await sweep(Infinity)
+    },
+  }
 }
 
 /** Reads stored media back: a local `/media/<key>` file, or any https URL (Blob). */

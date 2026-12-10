@@ -6,7 +6,7 @@ import { defaultRubric, seeds } from './data/index.ts'
 import { addCandidates, candidateHomepage, discover } from './discover.ts'
 import { mediaStore } from './media.ts'
 import { limited, runDaily } from './run.ts'
-import { pruneSections, recaptureSite, sitesToRecapture } from './store.ts'
+import { pruneSections, recaptureSite, retireMedia, sitesToRecapture } from './store.ts'
 
 const print = (outcome: Outcome) =>
   console.log(
@@ -68,14 +68,16 @@ switch (command) {
     const { captureWeb } = await import('@just-taste/ingest')
     const media = mediaStore()
     const capture = limited(env().CAPTURE_CONCURRENCY, (url: string) => captureWeb(url))
-    const sites = await sitesToRecapture(database)
+    // `recapture without-video`: only the sites whose scroll video is missing.
+    const sites = await sitesToRecapture(database, { withoutVideo: argument === 'without-video' })
     let done = 0
     let failed = 0
+    const retired = retireMedia(media)
     const queue = [...sites]
     const worker = async () => {
       for (let site = queue.shift(); site; site = queue.shift()) {
         try {
-          await recaptureSite(database, media, site.id, await capture(site.url))
+          await retired.retire(await recaptureSite(database, media, site.id, await capture(site.url)))
           done++
           console.log(`recaptured ${site.url}`)
         } catch (error) {
@@ -85,7 +87,8 @@ switch (command) {
       }
     }
     await Promise.all(Array.from({ length: env().CAPTURE_CONCURRENCY }, worker))
-    console.log(`${done} of ${sites.length} sites recaptured, ${failed} failed`)
+    console.log(`${done} of ${sites.length} sites recaptured, ${failed} failed; deleting the old media once cached pages have moved on…`)
+    await retired.drain()
     break
   }
   default:

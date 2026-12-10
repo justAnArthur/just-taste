@@ -146,3 +146,19 @@ test('words that match nothing show one page of the closest looks, marked approx
   expect(await createSearch(db).search({ text: 'banana' }, null)).toEqual({ items: [], nextCursor: null })
   expect(searchWords('A dark, serif-headline site')).toEqual(['dark', 'serif', 'headline'])
 })
+
+test('asked for several styles, items holding more of them come first', async () => {
+  const { db, search } = await seeded()
+  // Newest and last by id: without ranking it would lead.
+  await db.insert(schema.item).values({
+    kind: 'site',
+    origin: 'agent',
+    platform: 'web',
+    status: 'published',
+    id: 'zz',
+    title: 'Only dark',
+    tags: { styles: ['dark'], motion: [], palette: [], fonts: [], keywords: [] },
+  })
+  const { items } = await search.search({ styles: ['dark', 'minimal'] }, null)
+  expect(items.map(item => item.id)).toEqual(['near', 'zz', 'dark'])
+})

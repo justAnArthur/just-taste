@@ -1,12 +1,12 @@
 // The public library is the same for every visitor, so its pages and filter counts come from Next's data cache rather
 // than the database on every request (crawlers load it many times a minute). Approving an item clears it at once;
 // what the curator publishes shows within the revalidate window.
-import type { Item, SearchQuery } from '@just-taste/core'
+import { type Item, LIBRARY_CACHE_SECONDS, type SearchQuery } from '@just-taste/core'
 import { unstable_cache } from 'next/cache'
 import { search } from './search.ts'
 
 export const LIBRARY_TAG = 'library'
-const options = { tags: [LIBRARY_TAG], revalidate: 600 }
+const options = { tags: [LIBRARY_TAG], revalidate: LIBRARY_CACHE_SECONDS }
 
 // The cache stores JSON, so dates come back as strings.
 const revive = (item: Item): Item => ({ ...item, createdAt: new Date(item.createdAt) })

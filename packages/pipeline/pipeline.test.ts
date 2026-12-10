@@ -12,7 +12,7 @@ import { type CurateDeps, curateOne, decide, findDuplicate, MAX_ATTEMPTS, pendin
 import { isSafeKey, localMediaStore, mediaPath } from './media.ts'
 import { createSaves } from './saves.ts'
 import { limited } from './run.ts'
-import { pruneSections, recaptureSite, sitesToRecapture } from './store.ts'
+import { pruneSections, recaptureSite, retireMedia, sitesToRecapture } from './store.ts'
 
 test('media keys can never leave the media folder', () => {
   const root = '/srv/app/.blob'
@@ -255,7 +255,9 @@ test("recapture puts new pictures and sections in place and keeps the site, its 
   again.sections = [...again.sections!, { section: 'footer', title: 'Footer', image: again.image }]
 
   expect(await sitesToRecapture(db)).toEqual([{ id: site.itemId!, url: 'https://a.test/' }])
-  await recaptureSite(db, deps.media, site.itemId!, again, deps.embedding)
+  const retired = retireMedia(deps.media, 0)
+  await retired.retire(await recaptureSite(db, deps.media, site.itemId!, again, deps.embedding))
+  await retired.drain()
 
   const [after] = await db.select().from(schema.item).where(eq(schema.item.id, site.itemId!))
   expect(after).toMatchObject({ status: 'published', score: 8.5, title: 'Example', phash: again.phash })
@@ -271,6 +273,18 @@ test("recapture puts new pictures and sections in place and keeps the site, its 
   expect(sections.find(section => section.tags.section === 'hero')!.id).toBe(hero!.id)
   expect(removed).toContain(before!.imageUrl!)
   expect(removed).toContain(hero!.imageUrl!)
+})
+
+test('a recapture without the scroll video the site had keeps the old capture', async () => {
+  const db = await memoryDb()
+  const { deps } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  const site = await curateOne('https://a.test/', deps)
+  const [before] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
+  const again = { ...(await capture('https://a.test/', '#f0f0f0')), video: undefined }
+  await expect(recaptureSite(db, deps.media, site.itemId!, again, deps.embedding)).rejects.toThrow('no scroll video')
+  const [after] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
+  expect(after!.imageUrl).toBe(before!.imageUrl)
+  expect(await sitesToRecapture(db, { withoutVideo: true })).toEqual([])
 })
 
 test('failed candidates come back after the pending ones until their attempts run out', async () => {
