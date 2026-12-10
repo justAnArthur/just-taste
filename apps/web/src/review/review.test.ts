@@ -18,10 +18,10 @@ async function seeded() {
 const statusOf = async (db: Awaited<ReturnType<typeof seeded>>, id: string) =>
   (await db.select({ status: schema.item.status, publishedAt: schema.item.publishedAt }).from(schema.item).where(eq(schema.item.id, id)))[0]
 
-test('the queue holds review items, best score first, with the judge’s reasons', async () => {
+test('the queue holds review items, best score first, with the judge’s reasons, and no sections (they follow their site)', async () => {
   const db = await seeded()
   const queue = await reviewQueue(db)
-  expect(queue.map(item => item.id)).toEqual(['high', 'low', 'hero'])
+  expect(queue.map(item => item.id)).toEqual(['high', 'low'])
   expect(queue[0].judgeReasons).toBe('Bold type.')
 })
 

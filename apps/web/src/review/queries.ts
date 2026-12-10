@@ -1,7 +1,7 @@
 // The review queue: items the judge scored between the review and publish thresholds, waiting for an admin.
 import type { Item } from '@just-taste/core'
 import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 
 const { item } = schema
 
@@ -11,7 +11,8 @@ export async function reviewQueue(db: Db, limit = 60): Promise<Reviewed[]> {
   const rows = await db
     .select(itemColumns)
     .from(item)
-    .where(eq(item.status, 'review'))
+    // Sections follow their site's decision (approve and reject below), so the queue shows the site alone.
+    .where(and(eq(item.status, 'review'), isNull(item.parentId)))
     .orderBy(sql`${item.score} desc nulls last`, desc(item.createdAt))
     .limit(limit)
   return rows.map(row => ({ ...toItem(row), judgeReasons: row.judgeReasons }))
