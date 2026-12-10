@@ -13,6 +13,7 @@ A design reference library that an agent (the **Curator**) keeps filling, plus p
 - Database migrations: edit `packages/db/schema/library.ts`, then `bun run db:generate`; apply with `bun --cwd packages/db migrate`
 - Auth schema: `cd apps/web && bunx auth@1.7.30 generate --config scripts/auth-schema.ts --output ../../packages/db/schema/auth.ts` (never hand-edit `auth.ts`)
 - Curator on the seed list: `bun run pipeline:seed`
+- Curator into production from this machine (local Chrome, Z.ai models, production database and Blob): `bun run curate:prod daily`. Needs `ZAI_API_KEY` in `.env.local` and a gitignored `.env.curator.local` with production's `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN`; see `.env.example`.
 - End-to-end: `bun --cwd apps/web e2e`
 
 ## Layout

@@ -15,7 +15,8 @@
     "format": "bun fmt 'packages/**/*.ts' 'apps/web/{app,src,e2e}/**/*.{ts,tsx}'",
     "format:check": "bun fmt --check 'packages/**/*.ts' 'apps/web/{app,src,e2e}/**/*.{ts,tsx}'",
     "db:generate": "bun --cwd packages/db generate",
-    "pipeline:seed": "bun packages/pipeline/cli.ts seed"
+    "pipeline:seed": "bun packages/pipeline/cli.ts seed",
+    "curate:prod": "bun --env-file=.env.local --env-file=.env.curator.local packages/pipeline/cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
