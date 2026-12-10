@@ -3,13 +3,15 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { env, type Env } from '@just-taste/core'
 import { type Db, db, schema } from '@just-taste/db'
 import { betterAuth } from 'better-auth'
-import { authOptions } from './options.ts'
+import { authOptions, magicLinksOn } from './options.ts'
 import { testSignInFor } from './test-sign-in.ts'
 
 export { authOptions, MCP_SCOPES } from './options.ts'
 
 async function sendMagicLink(e: Env, email: string, url: string): Promise<void> {
   if (!e.RESEND_API_KEY) {
+    // A deployment's logs are no inbox: anyone who reads them could sign in as anyone.
+    if (!magicLinksOn(e)) throw new Error('magic links are off: RESEND_API_KEY is not set')
     console.log(`magic link for ${email}: ${url}`)
     return
   }

@@ -7,6 +7,8 @@ import { authClient } from '@/auth/client'
 interface SignInFormProps {
   google: boolean
   github: boolean
+  /** Off on deployments without a mailer. */
+  magicLink: boolean
   /** Where a social sign-in comes back to. */
   next: string
   /** Where the magic link lands: this page again, which sends the user on. */
@@ -14,7 +16,7 @@ interface SignInFormProps {
   error?: string
 }
 
-export function SignInForm({ google, github, next, magicLinkCallback, error: initialError }: SignInFormProps) {
+export function SignInForm({ google, github, magicLink, next, magicLinkCallback, error: initialError }: SignInFormProps) {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState(initialError ? 'That sign-in didn’t work. Try again.' : null)
@@ -62,28 +64,31 @@ export function SignInForm({ google, github, next, magicLinkCallback, error: ini
               Continue with GitHub
             </Button>
           )}
-          <p className="text-center text-caption text-muted-foreground">or</p>
+          {magicLink && <p className="text-center text-caption text-muted-foreground">or</p>}
         </div>
       )}
-      <form onSubmit={sendLink} className="flex flex-col gap-2">
-        <label htmlFor="email" className="text-caption text-muted-foreground">
-          Email
-        </label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          variant="bordered"
-          required
-          autoComplete="email"
-          value={email}
-          onValueChange={setEmail}
-          placeholder="you@example.com"
-        />
-        <Button type="submit" loading={state === 'sending'}>
-          Email me a link
-        </Button>
-      </form>
+      {magicLink && (
+        <form onSubmit={sendLink} className="flex flex-col gap-2">
+          <label htmlFor="email" className="text-caption text-muted-foreground">
+            Email
+          </label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            variant="bordered"
+            required
+            autoComplete="email"
+            value={email}
+            onValueChange={setEmail}
+            placeholder="you@example.com"
+          />
+          <Button type="submit" loading={state === 'sending'}>
+            Email me a link
+          </Button>
+        </form>
+      )}
+      {!magicLink && !google && !github && <p className="text-body text-muted-foreground">Sign-in isn’t set up on this deployment yet.</p>}
       {error && (
         <p role="alert" className="text-caption text-destructive">
           {error}

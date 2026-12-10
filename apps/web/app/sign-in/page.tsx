@@ -2,6 +2,7 @@
 import { env } from '@just-taste/core'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { magicLinksOn } from '@/auth/options'
 import { isOAuthRequest, returnTo, signInPageWith } from '@/auth/return-to'
 import { currentViewer } from '../_actions/session.ts'
 import { SignInForm } from './form.tsx'
@@ -28,6 +29,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<P
       <SignInForm
         google={Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET)}
         github={Boolean(e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET)}
+        magicLink={magicLinksOn(e)}
         next={next}
         magicLinkCallback={signInPageWith(params)}
         error={typeof params.error === 'string' ? params.error : undefined}

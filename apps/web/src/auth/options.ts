@@ -19,6 +19,9 @@ export function authSecret(e: Env): string {
   return LOCAL_SECRET
 }
 
+/** Magic links need a mailer; only local development may print them to the console instead. */
+export const magicLinksOn = (e: Env) => Boolean(e.RESEND_API_KEY) || !e.VERCEL_ENV
+
 export function authOptions(e: Env, sendMagicLink: (email: string, url: string) => Promise<void>) {
   const origin = appUrl(e)
   return {
@@ -26,7 +29,19 @@ export function authOptions(e: Env, sendMagicLink: (email: string, url: string) 
     secret: authSecret(e),
     socialProviders: {
       ...(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { google: { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET } } : {}),
-      ...(e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET ? { github: { clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET } } : {}),
+      ...(e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET
+        ? {
+            github: {
+              clientId: e.GITHUB_CLIENT_ID,
+              clientSecret: e.GITHUB_CLIENT_SECRET,
+              // A GitHub App can't ask for email addresses, so a hidden email becomes the account's noreply address.
+              mapProfileToUser: (profile: { id: number | string; login: string; name?: string | null; email?: string | null }) => ({
+                name: profile.name || profile.login,
+                email: profile.email ?? `${profile.id}+${profile.login}@users.noreply.github.com`,
+              }),
+            },
+          }
+        : {}),
     },
     plugins: [
       magicLink({ sendMagicLink: ({ email, url }) => sendMagicLink(email, url) }),
