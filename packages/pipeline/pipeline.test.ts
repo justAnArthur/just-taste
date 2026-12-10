@@ -273,6 +273,18 @@ test("recapture puts new pictures and sections in place and keeps the site, its 
   expect(removed).toContain(hero!.imageUrl!)
 })
 
+test('a recapture without the scroll video the site had keeps the old capture', async () => {
+  const db = await memoryDb()
+  const { deps } = fakes(db, 8.5, { 'https://a.test/': await capture('https://a.test/') })
+  const site = await curateOne('https://a.test/', deps)
+  const [before] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
+  const again = { ...(await capture('https://a.test/', '#f0f0f0')), video: undefined }
+  await expect(recaptureSite(db, deps.media, site.itemId!, again, deps.embedding)).rejects.toThrow('no scroll video')
+  const [after] = await db.select({ imageUrl: schema.item.imageUrl }).from(schema.item).where(eq(schema.item.id, site.itemId!))
+  expect(after!.imageUrl).toBe(before!.imageUrl)
+  expect(await sitesToRecapture(db, { withoutVideo: true })).toEqual([])
+})
+
 test('failed candidates come back after the pending ones until their attempts run out', async () => {
   const db = await memoryDb()
   await db.insert(schema.candidate).values([

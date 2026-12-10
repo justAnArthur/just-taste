@@ -68,7 +68,8 @@ switch (command) {
     const { captureWeb } = await import('@just-taste/ingest')
     const media = mediaStore()
     const capture = limited(env().CAPTURE_CONCURRENCY, (url: string) => captureWeb(url))
-    const sites = await sitesToRecapture(database)
+    // `recapture without-video`: only the sites whose scroll video is missing.
+    const sites = await sitesToRecapture(database, { withoutVideo: argument === 'without-video' })
     let done = 0
     let failed = 0
     const queue = [...sites]

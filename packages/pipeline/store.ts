@@ -3,7 +3,7 @@ import { type Captured, type Item, type MediaStore, type Origin, type Section, t
 import { type Db, itemColumns, schema, toItem } from '@just-taste/db'
 import { readFile } from 'node:fs/promises'
 import { crop, dhash, rejectSection } from '@just-taste/ingest'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { embedLook, embedText, lookInWords } from './ai.ts'
 import { localMediaRoot, mediaPath } from './media.ts'
 
@@ -154,12 +154,14 @@ export async function persistRejected(db: Db, captured: Captured, placement: Pla
 }
 
 /** The curator's sites (published or waiting for review), oldest first, to capture again under the current rules. */
-export async function sitesToRecapture(db: Db): Promise<{ id: string; url: string }[]> {
+export async function sitesToRecapture(db: Db, { withoutVideo = false } = {}): Promise<{ id: string; url: string }[]> {
   const { item } = schema
   const rows = await db
     .select({ id: item.id, url: item.sourceUrl })
     .from(item)
-    .where(and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review'])))
+    .where(
+      and(eq(item.kind, 'site'), eq(item.origin, 'agent'), inArray(item.status, ['published', 'review']), withoutVideo ? isNull(item.videoUrl) : undefined),
+    )
     .orderBy(asc(item.createdAt))
   return rows.flatMap(row => (row.url ? [{ id: row.id, url: row.url }] : []))
 }
@@ -173,6 +175,8 @@ export async function recaptureSite(db: Db, media: MediaStore, siteId: string, c
   const { item } = schema
   const [site] = await db.select(itemColumns).from(item).where(eq(item.id, siteId))
   if (!site) throw new Error(`no site ${siteId}`)
+  // A capture that lost what the site had (its scroll video, when recording fails) keeps the old one whole.
+  if (site.videoUrl && !captured.video) throw new Error(`${site.sourceUrl}: the new capture has no scroll video; kept the old capture`)
   const old = await db
     .select({ id: item.id, tags: item.tags, imageUrl: item.imageUrl })
     .from(item)
