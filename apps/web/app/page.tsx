@@ -1,6 +1,7 @@
 // The library: every published item, newest first, filtered from the URL.
 import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { FilterBar } from './_ui/filters.tsx'
+import { ApproximateNote } from './_ui/approximate.tsx'
 import { ItemGrid } from './_ui/grid.tsx'
 import { libraryFacets, libraryPage, parseFilters, type RawParams, toQuery } from '@/library'
 
@@ -11,6 +12,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   return (
     <main className="flex flex-col gap-5 px-4 py-5 sm:px-6">
       <FilterBar base="/" filters={filters} facets={facets} />
+      {page.approximate && filters.q && page.items.length > 0 && <ApproximateNote words={filters.q} />}
       {page.items.length ? (
         // The key resets the loaded pages whenever the filters change.
         <ItemGrid key={JSON.stringify(filters)} first={page.items} nextCursor={page.nextCursor} filters={filters} scope="library" />

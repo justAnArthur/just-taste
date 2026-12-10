@@ -49,6 +49,24 @@ export function visibleTo(scope: SearchQuery['scope'], viewerId: string | null):
 
 const vectorLiteral = (vector: number[]) => JSON.stringify(vector)
 
+const STOPWORDS = new Set(['a', 'an', 'and', 'the', 'with', 'of', 'for', 'in', 'on', 'or', 'to', 'by', 'site', 'sites', 'website', 'page'])
+
+/** The words of a query worth matching: lower case, letters and digits, no stopwords. */
+export const searchWords = (text: string) => [...new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u))].filter(word => word.length > 1 && !STOPWORDS.has(word))
+
+/** What words are matched against: the title, the description and the tags (styles, keywords, fonts, motion, section). */
+const searchable = sql`concat_ws(' ', ${item.title}, ${item.description}, ${item.tags}->>'section', ${item.tags}->'styles', ${item.tags}->'keywords', ${item.tags}->'fonts', ${item.tags}->'motion')`
+
+/** A word's stem for matching at a word start: "headlines" and "heroes" become "headline" and "hero", which find both. */
+const stem = (word: string) => (word.length > 3 ? word.replace(/e?s$/, '') : word)
+
+/** How many of the words an item's text holds, each at the start of a word, plural or not. */
+const matchedWords = (words: string[]) =>
+  sql.join(
+    words.map(word => sql`(case when ${searchable} ~* ${`\\m${stem(word)}`} then 1 else 0 end)`),
+    sql` + `,
+  )
+
 /** What a query narrows the items to (who may see them, kind, platform, section, styles), without words or a look. */
 function narrowing(query: SearchQuery, viewerId: string | null): (SQL | undefined)[] {
   const filters: (SQL | undefined)[] = [visibleTo(query.scope, viewerId)]
@@ -83,16 +101,32 @@ export function createSearch(db: Db, embedText?: EmbedText): SearchService {
         filters.push(notInArray(item.id, family), or(isNull(item.parentId), notInArray(item.parentId, family)))
         order = sql`${item.embeddingImage} <=> ${vectorLiteral(like.embedding)}::vector`
       } else if (query.text) {
-        // A gateway hiccup degrades words to a text match rather than failing the search.
+        // Words narrow, looks order: items holding the most of the query's words, closest look first among them.
+        // When no item holds any word, the closest looks stand in, as one page marked approximate.
+        // A gateway hiccup leaves the words alone to match, newest first.
+        const words = searchWords(query.text)
         const vector = embedText ? await embedText(query.text).catch(() => null) : null
-        if (vector) {
-          filters.push(isNotNull(item.embeddingImage))
-          // Words against both the look and the description; the closer of the two wins.
-          order = sql`least(${item.embeddingImage} <=> ${vectorLiteral(vector)}::vector, coalesce(${item.embeddingText} <=> ${vectorLiteral(vector)}::vector, 2))`
-        } else {
-          const like = `%${query.text.replace(/[%_\\]/g, match => `\\${match}`)}%`
-          filters.push(sql`(${item.title} ilike ${like} or ${item.description} ilike ${like} or ${item.tags}::text ilike ${like})`)
-        }
+        const distance = vector
+          ? sql`least(${item.embeddingImage} <=> ${vectorLiteral(vector)}::vector, coalesce(${item.embeddingText} <=> ${vectorLiteral(vector)}::vector, 2))`
+          : null
+        const matched = words.length ? matchedWords(words) : sql`0`
+        const [best] = await db
+          .select({ n: sql<number>`coalesce(max(${matched}), 0)::int` })
+          .from(item)
+          .where(and(...filters))
+        if (best && best.n > 0) {
+          filters.push(sql`${matched} >= ${best.n}`)
+          if (distance) order = sql`${distance}, ${item.id}`
+        } else if (distance) {
+          if (offset > 0) return { items: [], nextCursor: null, approximate: true }
+          const rows = await db
+            .select(itemColumns)
+            .from(item)
+            .where(and(...filters, isNotNull(item.embeddingImage)))
+            .orderBy(distance)
+            .limit(query.limit)
+          return { items: rows.map(toItem), nextCursor: null, approximate: true }
+        } else return { items: [], nextCursor: null }
       }
 
       const rows = await db

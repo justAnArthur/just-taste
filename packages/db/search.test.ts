@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { SearchQuery, Style } from '@just-taste/core'
 import { memoryDb, schema } from './index.ts'
-import { createSearch } from './search.ts'
+import { createSearch, searchWords } from './search.ts'
 
 const unit = (i: number) => Array.from({ length: 1024 }, (_, j) => (j === i ? 1 : 0))
 
@@ -124,4 +124,25 @@ test('several kinds at once', async () => {
   const ids = (await search.search({ kinds: ['site'] }, null)).items.map(item => item.id)
   expect(ids).not.toContain('cut')
   expect((await search.search({ kinds: ['section'] }, null)).items.map(item => item.id).sort()).toEqual(['cut', 'dark', 'far'])
+})
+
+test('words narrow: the items holding the most of them, closest look first', async () => {
+  const { db } = await seeded()
+  // Every word looks like the far gradient pricing section, so the look decides the order within a match.
+  const search = createSearch(db, async () => unit(5))
+  expect((await search.search({ text: 'dark' }, null)).items.map(item => item.id).sort()).toEqual(['dark', 'near'])
+  // Both words beat one; "heroes" finds "hero" (a word start), stopwords don't count.
+  expect((await search.search({ text: 'the dark heroes' }, null)).items.map(item => item.id)).toEqual(['dark'])
+  // No item holds both, so each that holds one, the closest look first.
+  expect((await search.search({ text: 'gradient dark' }, null)).items.map(item => item.id)).toEqual(['far', 'dark', 'near'])
+})
+
+test('words that match nothing show one page of the closest looks, marked approximate', async () => {
+  const { db } = await seeded()
+  const page = await createSearch(db, async () => unit(5)).search({ text: 'banana' }, null)
+  expect(page).toMatchObject({ approximate: true, nextCursor: null })
+  expect(page.items.map(item => item.id)[0]).toBe('far')
+  // Without an embedder there is no look to fall back on.
+  expect(await createSearch(db).search({ text: 'banana' }, null)).toEqual({ items: [], nextCursor: null })
+  expect(searchWords('A dark, serif-headline site')).toEqual(['dark', 'serif', 'headline'])
 })

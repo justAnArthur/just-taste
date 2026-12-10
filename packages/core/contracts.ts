@@ -45,6 +45,8 @@ export interface Facets {
 export interface Page<T> {
   items: T[]
   nextCursor: string | null
+  /** Words matched nothing, so these are only the closest looks (one page, no more). */
+  approximate?: boolean
 }
 
 /** Search over items, by words, by look and by filters (packages/db implements it; the web UI and the MCP server call it). */

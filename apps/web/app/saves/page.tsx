@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { parseFilters, type RawParams, search, toQuery } from '@/library'
 import { currentViewer } from '../_actions/session.ts'
 import { FilterBar } from '../_ui/filters.tsx'
+import { ApproximateNote } from '../_ui/approximate.tsx'
 import { ItemGrid } from '../_ui/grid.tsx'
 import { SaveForm } from './save-form.tsx'
 
@@ -25,6 +26,7 @@ export default async function Saves({ searchParams }: { searchParams: Promise<Ra
       </div>
       <SaveForm />
       <FilterBar base="/saves" filters={filters} facets={facets} withImages />
+      {page.approximate && filters.q && page.items.length > 0 && <ApproximateNote words={filters.q} />}
       {page.items.length ? (
         <ItemGrid key={JSON.stringify(filters)} first={page.items} nextCursor={page.nextCursor} filters={filters} scope="mine" />
       ) : (
