@@ -38,9 +38,9 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
   const user = await viewer(await headers())
   if (!oauthQuery || !clientId) {
     return (
-      <main className="mx-auto flex w-full max-w-sm flex-col gap-2 px-4 py-20">
-        <h1 className="text-title weight-semibold">Nothing to allow</h1>
-        <p className="text-body text-muted-foreground">This page opens when an app asks for access to your just-taste library. Start again from that app.</p>
+      <main className="flex w-full max-w-[28rem] flex-col gap-3 px-[var(--jt-margin)] pt-16 lg:pt-24">
+        <h1 className="jt-title">Nothing to allow</h1>
+        <p className="jt-label text-muted-foreground">This page opens when an app asks for access to your just-taste library. Start again from that app.</p>
       </main>
     )
   }
@@ -49,14 +49,14 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
   const name = (await clientName(clientId)) ?? 'An app'
   const scopes = (typeof params.scope === 'string' ? params.scope : '').split(' ').filter(Boolean)
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-20">
+    <main className="flex w-full max-w-[28rem] flex-col gap-8 px-[var(--jt-margin)] pt-16 lg:pt-24">
       <div className="flex flex-col gap-1">
-        <h1 className="text-title weight-semibold">Allow {name}?</h1>
-        <p className="text-body text-muted-foreground">
+        <h1 className="jt-title">Allow {name}?</h1>
+        <p className="jt-label text-muted-foreground">
           {name} wants to use your just-taste library as {user.email}. It will be able to:
         </p>
       </div>
-      <ul className="flex flex-col gap-2 text-body">
+      <ul className="flex flex-col gap-2 jt-label">
         {scopes.map(scope => (
           <li key={scope} className="flex gap-2">
             <span aria-hidden className="text-muted-foreground">
@@ -75,7 +75,7 @@ export default async function Consent({ searchParams }: { searchParams: Promise<
           Deny
         </Button>
       </form>
-      <p className="text-caption text-muted-foreground">Client id: {clientId}</p>
+      <p className="jt-small text-muted-foreground">Client id: {clientId}</p>
     </main>
   )
 }

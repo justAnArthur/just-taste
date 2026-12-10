@@ -13,10 +13,14 @@ const nameOf = (item: Item) => {
 }
 
 function Frame({ item, name, width, sizes }: { item: Item; name: ReactNode; width: string; sizes: string }) {
+  // The link reads as the item's own title too, so it is found by what it is, not only by its section name.
   return (
     <li className="shrink-0 snap-start" style={{ width }}>
       <Link href={`/i/${item.id}`} className="group flex flex-col gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-        <span className="jt-label weight-medium transition-colors duration-150 group-hover:text-muted-foreground">{name}</span>
+        <span className="jt-label weight-medium transition-colors duration-150 group-hover:text-muted-foreground">
+          {name}
+          <span className="sr-only"> · {item.title}</span>
+        </span>
         <span className="relative block h-[var(--strip-h)] overflow-hidden rounded-md bg-muted">
           <ItemImage item={item} decorative eager sizes={sizes} />
         </span>
@@ -25,13 +29,13 @@ function Frame({ item, name, width, sizes }: { item: Item; name: ReactNode; widt
   )
 }
 
-export function SectionStrip({ site, sections }: { site: Item; sections: Item[] }) {
+export function SectionStrip({ site, sections }: { site?: Item; sections: Item[] }) {
   return (
     <ol
       className="flex snap-x scroll-px-[var(--jt-margin)] gap-4 overflow-x-auto px-[var(--jt-margin)] pb-4 [--strip-h:12rem] [scrollbar-width:thin] sm:[--strip-h:22rem]"
-      aria-label="The whole page, then its sections in page order"
+      aria-label={site ? 'The whole page, then its sections in page order' : 'Sections in page order'}
     >
-      <Frame item={site} name="Page" width="calc(var(--strip-h) * 0.42)" sizes="10rem" />
+      {site && <Frame item={site} name="Page" width="calc(var(--strip-h) * 0.42)" sizes="10rem" />}
       {sections.map(section => (
         <Frame
           key={section.id}

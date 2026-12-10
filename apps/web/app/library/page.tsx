@@ -4,16 +4,26 @@ import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { FilterBar } from '../_ui/filters.tsx'
 import { ApproximateNote } from '../_ui/approximate.tsx'
 import { ItemGrid } from '../_ui/grid.tsx'
-import { libraryFacets, libraryPage, parseFilters, type RawParams, toQuery } from '@/library'
+import { env } from '@just-taste/core'
+import { libraryFacets, libraryPage, libraryScores, parseFilters, type RawParams, toQuery } from '@/library'
 
 export const metadata: Metadata = { title: 'Library' }
 
 export default async function Library({ searchParams }: { searchParams: Promise<RawParams> }) {
   const filters = parseFilters(await searchParams)
   const query = toQuery(filters, 'library')
-  const [page, facets] = await Promise.all([libraryPage(query), libraryFacets(query)])
+  const [page, facets, scores] = await Promise.all([libraryPage(query), libraryFacets(query), libraryScores()])
   return (
-    <main className="flex flex-col gap-5 px-4 py-5 sm:px-6">
+    <main className="flex flex-col gap-10 px-[var(--jt-margin)] pt-10 lg:pt-14">
+      <div className="flex flex-col gap-4">
+        <h1 className="jt-heading">The library</h1>
+        {scores.length > 0 && (
+          <p className="jt-text text-muted-foreground">
+            <strong className="weight-semibold text-foreground">{scores.length.toLocaleString('en')} sites</strong>, with their sections and interactions, each
+            scored {env().JUDGE_PUBLISH_AT} or more out of 10 by the Judge. Newest first.
+          </p>
+        )}
+      </div>
       <FilterBar base="/library" filters={filters} facets={facets} />
       {page.approximate && filters.q && page.items.length > 0 && <ApproximateNote words={filters.q} />}
       {page.items.length ? (

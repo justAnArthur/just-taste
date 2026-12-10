@@ -16,7 +16,7 @@ export function NameForm({ id, name, label, submit }: { id?: string; name?: stri
           {submit}
         </Button>
       </div>
-      {result.error && <p className="text-caption text-destructive">{result.error}</p>}
+      {result.error && <p className="jt-small text-destructive">{result.error}</p>}
     </form>
   )
 }

@@ -19,10 +19,10 @@ export default async function Saves({ searchParams }: { searchParams: Promise<Ra
   const query = toQuery(filters, 'mine')
   const [page, facets] = await Promise.all([service.search(query, user.id), service.facets(query, user.id)])
   return (
-    <main className="flex flex-col gap-6 px-4 py-5 sm:px-6">
+    <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
       <div className="flex flex-col gap-1">
-        <h1 className="text-title weight-semibold">My saves</h1>
-        <p className="text-body text-muted-foreground">Private to you. Paste a link from anywhere (a site, X, Pinterest, Dribbble) or drop an image.</p>
+        <h1 className="jt-title">My saves</h1>
+        <p className="jt-label text-muted-foreground">Private to you. Paste a link from anywhere (a site, X, Pinterest, Dribbble) or drop an image.</p>
       </div>
       <SaveForm />
       <FilterBar base="/saves" filters={filters} facets={facets} withImages />

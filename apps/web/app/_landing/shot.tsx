@@ -3,7 +3,7 @@
 import type { Item } from '@just-taste/core'
 import Link from 'next/link'
 import { hostOf } from '../_ui/item-card.tsx'
-import { ItemImage } from '../_ui/media.tsx'
+import { ItemImage, ScoreTab } from '../_ui/media.tsx'
 
 /** A score as the Judge gives it: one decimal. */
 export const scoreOf = (score: number | null) => (score === null ? null : score.toFixed(1))
@@ -21,17 +21,11 @@ interface ShotProps {
 }
 
 export function Shot({ item, sizes, ratio = '3 / 4', eager, caption = 'full' }: ShotProps) {
-  const score = scoreOf(item.score)
   return (
     <Link href={`/i/${item.id}`} className="group flex flex-col gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
       <span className="relative block overflow-hidden rounded-md bg-muted" style={{ aspectRatio: ratio }}>
         <ItemImage item={item} decorative eager={eager} sizes={sizes} />
-        {score && (
-          <span className="absolute right-0 top-0 bg-background px-2 pb-1.5 pt-1 jt-small leading-none tabular-nums weight-medium text-foreground">
-            <span className="sr-only">Score </span>
-            {score}
-          </span>
-        )}
+        <ScoreTab score={item.score} />
       </span>
       {caption === 'full' && (
         <span className="flex min-w-0 flex-col jt-small leading-snug">

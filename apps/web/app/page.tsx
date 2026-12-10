@@ -9,7 +9,7 @@ import { Command } from './_landing/command.tsx'
 import { Entry } from './_landing/entry.tsx'
 import { ScoreScale } from './_landing/scale.tsx'
 import { Shot, shortTitle } from './_landing/shot.tsx'
-import { SectionStrip } from './_landing/strip.tsx'
+import { SectionStrip } from './_ui/strip.tsx'
 
 const SKILL = 'npx skills add justAnArthur/just-taste'
 const NEWEST = 8

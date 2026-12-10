@@ -12,10 +12,21 @@ const KIND_TABS: { kind?: Kind; label: string }[] = [
   { kind: 'interaction', label: 'Interactions' },
 ]
 
-const pill = (on: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-caption outline-none transition focus-visible:ring-2 focus-visible:ring-focus-ring ${
-    on ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground'
+/** A filter word: plain text with its count; the chosen ones in full ink, underlined (DESIGN.md: no pills, no boxes). */
+const word = (on: boolean) =>
+  `inline-flex shrink-0 items-baseline gap-1 rounded outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-focus-ring ${
+    on ? 'text-foreground weight-medium underline decoration-current/40 underline-offset-[5px]' : 'text-muted-foreground hover:text-foreground'
   }`
+
+/** A row of filter words under its name, on the page's spine. */
+function Row({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1 lg:grid-cols-12 lg:gap-6">
+      <p className="text-muted-foreground lg:col-span-2">{name}</p>
+      <div className="lg:col-span-10">{children}</div>
+    </div>
+  )
+}
 
 interface FiltersProps {
   base: string
@@ -33,9 +44,9 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
   const styles = STYLES.filter(style => facets.styles[style] || filters.styles.includes(style))
   const sections = SECTIONS.filter(section => facets.sections[section] || filters.section === section)
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Form action={base} role="search" className="min-w-60 flex-1">
+    <div className="jt-label flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Form action={base} role="search" className="min-w-64 flex-1 lg:max-w-[40rem]">
           {filters.kind && <input type="hidden" name="kind" value={filters.kind} />}
           {filters.styles.map(style => (
             <input key={style} type="hidden" name="style" value={style} />
@@ -47,21 +58,14 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
             defaultValue={filters.q}
             placeholder="Search: dark bento, serif headline, pricing…"
             aria-label="Search"
-            className="h-9 w-full rounded-lg bg-muted px-3 text-body text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="h-12 w-full rounded-[var(--jt-radius-control)] bg-muted px-4 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
           />
         </Form>
-        <nav aria-label="Kind" className="flex gap-1 rounded-lg bg-muted p-1">
+        <nav aria-label="Kind" className="flex gap-5">
           {tabs.map(tab => {
             const on = filters.kind === tab.kind
             return (
-              <Link
-                key={tab.label}
-                href={hrefFor(base, filters, { kind: tab.kind })}
-                aria-current={on ? 'page' : undefined}
-                className={`rounded-md px-3 py-1 text-caption outline-none transition focus-visible:ring-2 focus-visible:ring-focus-ring ${
-                  on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
+              <Link key={tab.label} href={hrefFor(base, filters, { kind: tab.kind })} aria-current={on ? 'page' : undefined} className={word(on)}>
                 {tab.label}
               </Link>
             )
@@ -69,40 +73,44 @@ export function FilterBar({ base, filters, facets, withImages }: FiltersProps) {
         </nav>
       </div>
       {styles.length > 0 && (
-        <nav aria-label="Styles" className="flex gap-1.5 overflow-x-auto pb-1">
-          {styles.map(style => {
-            const on = filters.styles.includes(style)
-            return (
-              <Link
-                key={style}
-                href={hrefFor(base, filters, { styles: toggleStyle(filters, style) })}
-                aria-current={on ? 'true' : undefined}
-                className={pill(on)}
-              >
-                {style}
-                <span className="opacity-60">{facets.styles[style] ?? 0}</span>
-              </Link>
-            )
-          })}
-        </nav>
+        <Row name="Styles">
+          <nav aria-label="Styles" className="flex flex-wrap gap-x-4 gap-y-1">
+            {styles.map(style => {
+              const on = filters.styles.includes(style)
+              return (
+                <Link
+                  key={style}
+                  href={hrefFor(base, filters, { styles: toggleStyle(filters, style) })}
+                  aria-current={on ? 'true' : undefined}
+                  className={word(on)}
+                >
+                  {style}
+                  <span className="jt-small tabular-nums text-muted-foreground">{facets.styles[style] ?? 0}</span>
+                </Link>
+              )
+            })}
+          </nav>
+        </Row>
       )}
       {sections.length > 0 && (
-        <nav aria-label="Sections" className="flex gap-1.5 overflow-x-auto pb-1">
-          {sections.map(section => {
-            const on = filters.section === section
-            return (
-              <Link
-                key={section}
-                href={hrefFor(base, filters, { section: on ? undefined : section })}
-                aria-current={on ? 'true' : undefined}
-                className={pill(on)}
-              >
-                {section}
-                <span className="opacity-60">{facets.sections[section] ?? 0}</span>
-              </Link>
-            )
-          })}
-        </nav>
+        <Row name="Sections">
+          <nav aria-label="Sections" className="flex flex-wrap gap-x-4 gap-y-1">
+            {sections.map(section => {
+              const on = filters.section === section
+              return (
+                <Link
+                  key={section}
+                  href={hrefFor(base, filters, { section: on ? undefined : section })}
+                  aria-current={on ? 'true' : undefined}
+                  className={word(on)}
+                >
+                  {section}
+                  <span className="jt-small tabular-nums text-muted-foreground">{facets.sections[section] ?? 0}</span>
+                </Link>
+              )
+            })}
+          </nav>
+        </Row>
       )}
     </div>
   )

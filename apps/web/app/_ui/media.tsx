@@ -47,3 +47,15 @@ export function ItemImage({ item, className, eager, decorative, sizes }: ItemIma
     />
   )
 }
+
+/** The Judge's score flush in a picture's top-right corner, on a square tab of the ground (DESIGN.md: the score
+ *  caption). Its parent must be positioned. Saves are never judged and pass no score. */
+export function ScoreTab({ score }: { score: number | null }) {
+  if (score === null) return null
+  return (
+    <span className="jt-small absolute right-0 top-0 bg-background px-2 pb-1.5 pt-1 leading-none tabular-nums weight-medium text-foreground">
+      <span className="sr-only">Score </span>
+      {score.toFixed(1)}
+    </span>
+  )
+}

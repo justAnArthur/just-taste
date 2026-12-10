@@ -17,10 +17,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<P
   if (await currentViewer()) redirect(next)
   const e = env()
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-20">
+    <main className="flex w-full max-w-[28rem] flex-col gap-8 px-[var(--jt-margin)] pt-16 lg:pt-24">
       <div className="flex flex-col gap-1">
-        <h1 className="text-title weight-semibold">Sign in</h1>
-        <p className="text-body text-muted-foreground">
+        <h1 className="jt-title">Sign in</h1>
+        <p className="jt-label text-muted-foreground">
           {isOAuthRequest(params)
             ? 'Sign in to let your AI client use your just-taste library.'
             : 'Save references, keep collections, and react to the library.'}

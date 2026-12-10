@@ -14,13 +14,13 @@ const MAX_UPLOAD = 10 * 1024 * 1024
 function Result({ result, done }: { result: FormResult; done: string }) {
   if (result.error)
     return (
-      <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-caption text-destructive">
+      <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 jt-small text-destructive">
         {result.error}
       </p>
     )
   if (result.ok)
     return (
-      <p role="status" className="text-caption text-muted-foreground">
+      <p role="status" className="jt-small text-muted-foreground">
         {done}
       </p>
     )
@@ -60,8 +60,8 @@ export function SaveForm() {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <form action={saveUrl} className="flex flex-col gap-2 rounded-lg border border-border p-4">
-        <label htmlFor="save-url" className="text-caption weight-medium">
+      <form action={saveUrl} className="flex flex-col gap-2 rounded-[var(--jt-radius-control)] bg-muted p-5">
+        <label htmlFor="save-url" className="jt-small weight-medium">
           Save a link
         </label>
         <Input id="save-url" name="url" type="url" variant="bordered" required placeholder="https://… or an x.com / pinterest / dribbble link" />
@@ -74,8 +74,8 @@ export function SaveForm() {
         </div>
       </form>
 
-      <form action={saveUpload} className="flex flex-col gap-2 rounded-lg border border-border p-4">
-        <span className="text-caption weight-medium">Save an image</span>
+      <form action={saveUpload} className="flex flex-col gap-2 rounded-[var(--jt-radius-control)] bg-muted p-5">
+        <span className="jt-small weight-medium">Save an image</span>
         <div
           onDragOver={event => {
             event.preventDefault()
@@ -86,7 +86,7 @@ export function SaveForm() {
           className={`flex min-h-24 items-center gap-3 rounded-md border border-dashed p-3 transition ${dragging ? 'border-foreground bg-muted' : 'border-border'}`}
         >
           {preview ? <Image src={preview} alt="" width={64} height={64} unoptimized className="size-16 rounded object-cover" /> : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-1 text-caption text-muted-foreground">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 jt-small text-muted-foreground">
             <span className="truncate">{file ? file.name : 'Drop an image here, or'}</span>
             <Button type="button" variant="outline" size="compact" className="self-start" onClick={() => picker.current?.click()}>
               {file ? 'Pick another' : 'Pick a file'}
@@ -106,7 +106,7 @@ export function SaveForm() {
         <Textarea name="note" variant="bordered" minRows={1} maxRows={4} placeholder="Note (optional)" aria-label="Note for the image" />
         <div className="flex items-center justify-between gap-2">
           {tooBig ? (
-            <p role="alert" className="text-caption text-destructive">
+            <p role="alert" className="jt-small text-destructive">
               That image is over 10 MB; save it from its link instead.
             </p>
           ) : (

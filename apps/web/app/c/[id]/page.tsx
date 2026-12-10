@@ -23,11 +23,11 @@ export default async function CollectionPage({ params }: Props) {
   const items = await itemsOf(database, id, user?.id ?? null)
   const mine = collection.ownerId === user?.id
   return (
-    <main className="flex flex-col gap-6 px-4 py-5 sm:px-6">
+    <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-title weight-semibold">{collection.name}</h1>
-          <p className="text-caption text-muted-foreground">
+          <h1 className="jt-heading">{collection.name}</h1>
+          <p className="jt-text text-muted-foreground">
             {items.length} item{items.length === 1 ? '' : 's'}
           </p>
         </div>

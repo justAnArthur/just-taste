@@ -16,9 +16,9 @@ export default async function Collections() {
   if (!user) redirect('/sign-in?next=/collections')
   const collections = await collectionsOf(await db(), user.id)
   return (
-    <main className="flex flex-col gap-6 px-4 py-5 sm:px-6">
+    <main className="flex flex-col gap-8 px-[var(--jt-margin)] pt-10 lg:pt-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-title weight-semibold">Collections</h1>
+        <h1 className="jt-title">Collections</h1>
         <NameForm label="New collection" submit="Create" />
       </div>
       {collections.length ? (
@@ -29,7 +29,7 @@ export default async function Collections() {
                 href={`/c/${collection.id}`}
                 className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <span className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+                <span className="relative block aspect-[4/3] overflow-hidden rounded-[var(--jt-radius-picture)] bg-muted">
                   {collection.cover && (
                     <Image
                       src={collection.cover}
@@ -37,13 +37,13 @@ export default async function Collections() {
                       fill
                       quality={90}
                       sizes="(min-width: 1536px) 16vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                      className="object-cover object-top transition group-hover:scale-102"
+                      className="object-cover object-top"
                     />
                   )}
                 </span>
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-body weight-medium">{collection.name}</span>
-                  <span className="text-caption text-muted-foreground">{collection.count}</span>
+                  <span className="truncate jt-label weight-medium">{collection.name}</span>
+                  <span className="jt-small text-muted-foreground">{collection.count}</span>
                 </span>
               </Link>
             </li>
