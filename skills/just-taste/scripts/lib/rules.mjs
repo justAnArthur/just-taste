@@ -39,6 +39,8 @@ export function findings(m, { minPictures = 4 } = {}) {
   if (m.longHeadlines.length)
     add('headline-lines', 'FAIL', m.longHeadlines.slice(0, 3).join('; '), 'Cut words, then widen the column; shrink the type last (copy.md §2).')
   if (m.overflow > 1) add('overflow', 'FAIL', `${m.overflow}px wider than the screen: ${m.culprits.join(', ')}`, 'Find the element that pokes out; no fixed widths wider than the viewport.')
+  if (m.spills?.length) add('text-spill', 'FAIL', m.spills.slice(0, 3).join('; '), 'The text runs out of its own box into the next one: let it wrap, give the column room, or shorten it.')
+  if (m.deadActions?.length) add('dead-action', 'WARN', m.deadActions.map(a => `"${a}"`).join(', '), 'Every link goes somewhere real; an action with no destination yet is marked and listed in the report (copy.md §5).')
   if (m.covered?.length) add('covered-text', 'FAIL', m.covered.slice(0, 3).join('; '), 'Something sits on top of this text while scrolling; move it or give the text its own space.')
   if (m.broken.length) add('broken-images', 'FAIL', m.broken.join(', '), 'Fix the paths, or download the picture into the project.')
   if (m.placeholder.length) add('placeholder', 'FAIL', m.placeholder.join(', '), 'Write the real content, or a marked sample listed in the report (copy.md §5).')

@@ -48,6 +48,10 @@ searchable yet, so check palettes with `get_design` on the hits.
 One intent per search, two to six concrete terms plus filters. A long list of adjectives averages
 into nothing.
 
+`section` suits the stock parts of a page (hero, pricing, FAQ, footer). A section the standard list
+hasn't got (a lifecycle, an item sheet, an index of packs) is found by words and `styles` alone, with
+`kind: 'section'` at most.
+
 ## The protocol
 
 1. **The usual** (one search, category words, `kind: 'site'`): view three, write what they share.
@@ -90,6 +94,11 @@ Name the component precisely enough that someone could point at it on the page f
   `light` style; reject the rest by eye.
 - **Nothing fits after four tries:** keep the best two, say the library is thin here, and lean on the
   inventory. Never present an approximate or empty answer as a match.
+- **The same few sites come back for everything:** the library is small for this subject. Skip
+  specimens an earlier run for the same owner already used (their notes are in `.just-taste/`), and
+  take a different component when one returns.
+- **No phone capture** for an item: judge its desktop picture only, and compose your phone layout on
+  its own terms.
 
 ## What goes wrong (learned from runs of this and similar skills)
 

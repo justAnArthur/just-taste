@@ -32,9 +32,19 @@ Look for `search_designs`, `view_design`, `get_design`, `page_sections`, `simila
 claude mcp add --transport http just-taste https://just-taste-three.vercel.app/api/mcp
 ```
 
-(other clients: add that URL as a remote MCP server; it signs in with OAuth on first use), then carry
-on without step 3's searches: ask the user for two or three sites they like, study those, and say in
-the report that the direction was not checked against the library.
+(other clients: add that URL as a remote MCP server; it signs in with OAuth on first use). A server
+added now loads only in the next session, so carry on with the public library, which needs no
+sign-in:
+
+```bash
+node <skill>/scripts/library.mjs search "<words>" [--kind site] [--section hero] [--style dark]
+node <skill>/scripts/library.mjs view <id>
+```
+
+`search` prints `id · title · source` lines; `view` saves the first screen and a contact sheet of the
+whole page and prints their paths: open them, that is your `view_design`. Without the MCP you have no
+`get_design`, `similar_designs` or saves: read colours off the pictures, and say in the report which
+tools the run went without.
 
 ## The run
 
@@ -52,7 +62,11 @@ Read the brief and the project. Write `.just-taste/brief.md` with facts only, no
   controls.
 - **What already exists:** brand colours, fonts, logo, a design system or tokens in the code (CSS
   custom properties, Tailwind theme, component library). They win; research then decides composition
-  and detail around them.
+  and detail around them. If the product has its own UI kit, draw every product fragment on the page
+  (a status cell, a row, a chart) with its real components, not a flat redrawing.
+- **Sites the user named** ("like linear.app", "position it like ora.ai"): they outrank the library.
+  Note what the user wants from each: its look, or its structure and words (sections, actions, the
+  offer). Step 3 studies them first.
 - **What pictures truly exist:** product screenshots or a real interface, the client's photos, an
   image tool you can call, or nothing. Do not plan around pictures you don't have.
 - **The stack** and where the page lives.
@@ -89,8 +103,11 @@ The library is the point of this skill. Full protocol, filters, query words and 
    show: "pricing as a plain ledger with tabular figures", not "pricing table".
 4. **Widen and drift:** `similar_designs` from the one or two hits you like most, and one search far
    from the brief (a word from the subject's world, or a style it would never pick).
-5. **The user's own taste:** if `scope: 'mine'` or `list_collections` returns anything, search there
-   too; their saves outrank the library.
+5. **The user's own taste:** sites the user named come first: `search_designs` the domain, and if
+   the library hasn't got it, open the live site with `node <skill>/scripts/check.mjs <url> --out
+   .just-taste/refs/<host>` and study its screenshots. Their specimen's id is the URL. Then, if
+   `scope: 'mine'` or `list_collections` returns anything, search there too; their saves outrank the
+   library.
 
 **Look before you keep.** `view_design` every candidate you might use, desktop and `variant: 'mobile'`
 for the ones that matter. Reject most. Titles and tags describe the subject, never the quality.
@@ -135,7 +152,8 @@ Also write `.just-taste/direction.json`; the check script reads it:
 ```
 
 Show the user the idea sentence, the specimens and the hero line in a few lines. Continue unless they
-object.
+object; with nobody watching (a background or side session), put them at the top of the report and
+continue.
 
 ### 5. Words
 
@@ -164,20 +182,30 @@ node <skill>/scripts/check.mjs <url or path/to/index.html>
 ```
 
 `lint.mjs` scans the source for placeholder and stock copy and fragile CSS. `check.mjs` opens the
-page in a real browser at 1440, 768 and 390 px, scrolls it like a visitor, measures it, and saves
-full-page and first-screen screenshots to `.just-taste/check/`. Fix every `FAIL`; treat each `WARN` as
-wrong unless you can defend it in one sentence. What each finding means and how to lift one:
-[references/check.md](references/check.md).
+page in a real browser at 1440, 768 and 390 px, in the dark scheme too when the page has one, scrolls
+it like a visitor, measures it, and saves full-page and first-screen screenshots to
+`.just-taste/check/`. Run it on the dev server; development overlays are ignored. Fix every `FAIL`;
+treat each `WARN` as wrong unless you can defend it in one sentence. From the second run on it lists
+what changed on each screenshot since the last one: every change there should be one you made on
+purpose (a lost block of styles shows up here and nowhere else). What each finding means and how to
+lift one: [references/check.md](references/check.md).
 
 ### 8. Look
 
 Passing the check means nothing known-bad was measured, not that the page is good. Open the
 screenshots and critique them with [references/critique.md](references/critique.md): if you can, in a
 fresh subagent that gets the screenshots, the brief and the specimens but not your reasoning, so your
-intentions don't grade your work. Then the reference pass: `view_design` each specimen beside the
-section that drew on it. Did it take the named thing at the original's quality? Could a visitor
-mistake it for the original (then mutate further)? Does it still look like "the usual"? Fix the three
-worst problems, check again, look again. Three rounds at most.
+intentions don't grade your work. Then the reference pass, which is yours (critics skip it):
+`view_design` each specimen beside the section that drew on it. Did it take the named thing at the
+original's quality? Could a visitor mistake it for the original (then mutate further)? Does it still
+look like "the usual"?
+
+Rounds keep a memory in `.just-taste/critique/`: each round's scores and findings, and `decided.md`,
+the trade-offs already settled. Every critic after the first reads both and starts by saying which
+earlier findings are fixed, so the score tracks the page and not the critic. Fix the three worst
+problems, check again, look again, and stop by the rules in critique.md §7: after three rounds, or as
+soon as the design score stops rising. A plateau whose top finding is structural (one section
+template, repeated) goes back to step 4 for a new composition once; polishing can't move it.
 
 ### 9. Move
 
@@ -222,6 +250,13 @@ broken images, tiny body text, headlines over two lines), and invented proof.
   around it, and still check and look.
 - **Read and operate surfaces:** the references decide type, palette, density and one detail; layout,
   navigation and controls follow the product's conventions.
+- **The brand sits in a tell** (its own colours are night neon, warm editorial or violet glow): the
+  brand still wins. Lift the palette rule with `"evidence": "brand"`, then keep the rest of the tell
+  out: the accent off every control and field, a light scheme designed as carefully as the dark one,
+  and the composition, type and pictures from your specimens rather than from the tell's habits.
+- **"Position it like <site>":** take its structure and words (the claim, the order of sections, the
+  actions, the offer), not its surface, unless the user asked for the look. Its specimen's `takes:`
+  line says which.
 
 ## Files
 
@@ -237,3 +272,4 @@ broken images, tiny body text, headlines over two lines), and invented proof.
 | [references/critique.md](references/critique.md) | Step 8: how to look, the score, what to fix first. |
 | `scripts/check.mjs` · `scripts/lint.mjs` | Step 7. |
 | `scripts/assets.mjs` | Step 6: real pictures from open collections, with credits. |
+| `scripts/library.mjs` | Step 3 without the MCP: search the public library and look at an item. |

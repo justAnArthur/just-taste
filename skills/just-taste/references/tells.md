@@ -51,6 +51,13 @@ tells, so check "the usual" in the library rather than trusting it blindly.
 every other sentence, "Get started" and "Learn more" as the only actions, invented round numbers
 (10,000+ teams, 99.9% uptime), Acme and John Doe.
 
+## When the brand is the tell
+
+A brand whose own colours are one of the saturated looks keeps them: the brand wins. Lift the palette
+rule with `"evidence": "brand"` and keep the rest of the look out: the accent stays off controls and
+large fields, a light scheme is designed as carefully as the dark one, and the composition, type and
+pictures come from the specimens, not from the look's habits (glow, grid background, tracked mono).
+
 ## Model priors
 
 Each model has a first palette and a first layout it returns for a category: warm subjects go cream,

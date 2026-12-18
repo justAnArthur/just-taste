@@ -1,15 +1,18 @@
 // What check.mjs measures inside the page. Both functions run in the browser (serialised with toString), so they
 // use only DOM APIs and nothing from this module's scope.
 
-/** The whole page, measured once it has been scrolled through and is back at the top. */
-export function measurePage() {
-  const vw = innerWidth
+/** The whole page, measured once it has been scrolled through and is back at the top, at the device's width. */
+export function measurePage(deviceWidth) {
+  // The device's width, not innerWidth: on a phone, Chrome widens the layout viewport to fit a page that overflows.
+  const vw = deviceWidth ?? innerWidth
   const vh = innerHeight
   const exempt = el => !!el.closest('pre, code, kbd, samp, table, form, [data-ui], svg, math')
   const chrome = el => !!el.closest('nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"]')
   const visible = el => {
     const style = getComputedStyle(el)
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) < 0.05) return false
+    // Inside a closed <details> or a content-visibility: hidden box, an element keeps a box but isn't shown.
+    if (el.checkVisibility && !el.checkVisibility()) return false
     const r = el.getBoundingClientRect()
     return r.width > 1 && r.height > 1
   }
@@ -106,10 +109,13 @@ export function measurePage() {
 
   // Running text: the size most characters are set in, among paragraphs and list items.
   const runningBlocks = blocks.filter(b => b.el.matches('p, li, dd, blockquote, td') && b.text.length >= 40 && !exempt(b.el))
+  // Paragraphs decide the running size when there are enough of them; lists in tiles are often set smaller on purpose.
+  const paragraphs = runningBlocks.filter(b => b.el.matches('p, blockquote, dd'))
+  const sizing = paragraphs.reduce((sum, b) => sum + b.text.length, 0) >= 400 ? paragraphs : runningBlocks
   const bySize = new Map()
-  for (const b of runningBlocks) bySize.set(Math.round(b.size), (bySize.get(Math.round(b.size)) ?? 0) + b.text.length)
+  for (const b of sizing) bySize.set(Math.round(b.size), (bySize.get(Math.round(b.size)) ?? 0) + b.text.length)
   const bodySize = [...bySize.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
-  const bodyBlocks = runningBlocks.filter(b => Math.round(b.size) === bodySize)
+  const bodyBlocks = sizing.filter(b => Math.round(b.size) === bodySize)
   const leading = bodyBlocks.length
     ? bodyBlocks.map(b => (b.style.lineHeight === 'normal' ? 1.2 : parseFloat(b.style.lineHeight) / b.size)).sort((a, b) => a - b)[Math.floor(bodyBlocks.length / 2)]
     : null
@@ -256,9 +262,16 @@ export function measurePage() {
     })
     if (boxed.length < 3) continue
     const widths = boxed.map(kid => kid.getBoundingClientRect().width)
-    const sameRow = boxed.filter(kid => Math.abs(kid.getBoundingClientRect().top - boxed[0].getBoundingClientRect().top) < 4)
-    if (sameRow.length >= 3 && widths.every(w => Math.abs(w - widths[0]) <= 3) && !exempt(parent)) {
-      cardRows++
+    // A grid of tiles reads as rows of cards whatever draws the tiles (fills, borders, or a ground showing through
+    // the gaps), so every row of three or more same-width boxes counts.
+    const rows = new Map()
+    for (const kid of boxed) {
+      const top = Math.round(kid.getBoundingClientRect().top / 4)
+      rows.set(top, (rows.get(top) ?? 0) + 1)
+    }
+    const fullRows = [...rows.values()].filter(n => n >= 3).length
+    if (fullRows && widths.every(w => Math.abs(w - widths[0]) <= 3) && !exempt(parent)) {
+      cardRows += fullRows
       const iconFirst = boxed.filter(kid => {
         const media = kid.querySelector('svg, img, i, [class*="icon" i]')
         if (!media) return false
@@ -351,6 +364,35 @@ export function measurePage() {
   }
   const reducedMotionScript = /prefers-reduced-motion/.test([...document.scripts].map(s => s.textContent).join(''))
 
+  // Text running out of its own box into a neighbour (a table cell, a grid tile): nothing covers it, it just spills.
+  const spills = []
+  for (const b of blocks) {
+    if (b.style.display.startsWith('inline') || b.style.overflowX !== 'visible' || b.el.closest('svg')) continue
+    const box = b.el.getBoundingClientRect()
+    if (box.width < 8) continue
+    // Its own text only: a positioned child poking out is a different matter.
+    const lines = [...b.el.childNodes]
+      .filter(node => node.nodeType === 3 && node.textContent.trim())
+      .flatMap(node => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return [...range.getClientRects()]
+      })
+      .filter(r => r.width >= 2)
+    const past = Math.max(0, ...lines.map(r => r.right - box.right), ...lines.map(r => box.left - r.left))
+    if (past > 4) spills.push(`${describe(b.el)} by ${Math.round(past)}px`)
+  }
+
+  // Actions that go nowhere: a link to "#" or javascript:, or a link with no address, that looks like an action.
+  const deadActions = [...document.querySelectorAll('a')]
+    .filter(a => visible(a) && (a.textContent ?? '').trim())
+    .filter(a => {
+      const href = a.getAttribute('href')
+      // A script may handle a role="button" link; anything else without a real address does nothing.
+      return href === null ? !a.hasAttribute('role') : href === '#' || href === '' || /^javascript:/i.test(href)
+    })
+    .map(a => (a.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30) || describe(a))
+
   const overflow = document.documentElement.scrollWidth - vw
   const culprits =
     overflow > 1
@@ -404,6 +446,8 @@ export function measurePage() {
     animated: motionRules > 0 || document.getAnimations().length > 0,
     reducedMotion: reducedMotionRule || reducedMotionScript,
     overflow: Math.max(0, overflow),
+    spills: spills.slice(0, 5),
+    deadActions: [...new Set(deadActions)].slice(0, 5),
     culprits,
     placeholder,
     grounds: grounds.map(([h, s, l]) => [Math.round(h), Math.round(s * 100) / 100, Math.round(l * 100) / 100]),
@@ -415,16 +459,32 @@ export function measurePage() {
 export function measureScreen() {
   const vw = innerWidth
   const vh = innerHeight
+  // Up the tree, through shadow roots to their hosts.
+  const up = node => node.parentElement ?? (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)
+  // Development overlays (Next's badge, Vite's error overlay, Astro's toolbar) are not part of the page.
+  const DEV = 'nextjs-portal, vite-error-overlay, astro-dev-toolbar, astro-dev-overlay, nuxt-devtools-container, #__nuxt-devtools-container'
   const pinned = el => {
-    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+    for (let node = el; node && node.nodeType === 1; node = up(node)) {
+      if (node.matches(DEV)) return true
       const position = getComputedStyle(node).position
       if (position === 'fixed' || position === 'sticky') return true
     }
     return false
   }
+  // What a visitor's pointer lands on, inside shadow roots too.
+  const hitAt = (x, y) => {
+    let hit = document.elementFromPoint(x, y)
+    while (hit?.shadowRoot) {
+      const inner = hit.shadowRoot.elementFromPoint(x, y)
+      if (!inner || inner === hit) break
+      hit = inner
+    }
+    return hit
+  }
   const covered = []
   for (const el of document.querySelectorAll('h1, h2, h3, h4, p, li, a, button, figcaption, blockquote')) {
     if (pinned(el) || !(el.textContent ?? '').trim()) continue
+    if (el.checkVisibility && !el.checkVisibility()) continue
     // Sample the visible text itself (its first real line), not the element's box: screen-reader-only text and
     // empty padding are not something a visitor reads.
     const range = document.createRange()
@@ -434,7 +494,7 @@ export function measureScreen() {
     const points = [0.2, 0.5, 0.8].map(fx => [r.left + r.width * fx, r.top + r.height / 2]).filter(([x, y]) => x > 0 && x < vw && y > 80 && y < vh)
     let hidden = 0
     for (const [x, y] of points) {
-      const hit = document.elementFromPoint(x, y)
+      const hit = hitAt(x, y)
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !pinned(hit)) hidden++
     }
     if (points.length && hidden / points.length >= 0.6) covered.push((el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40))

@@ -64,4 +64,11 @@ desktop, 24 px on a phone, about 25 words.
   written at full fidelity so the design is judged at real density, marked as sample, and listed in
   the report for the client to confirm.
 - No "Acme", "John Doe", "Lorem ipsum", round fake numbers (10,000+ users, 99.9%).
+- **Actions are real:** every button and link goes where it says. When the destination doesn't
+  exist yet (no sign-up, no contact address, invite-only with no channel), say so on the page
+  ("Write to us at …", "Invites open in March") or mark the action as a placeholder and list it in
+  the report. Never a `#` link or a form that submits to nothing; `check.mjs` reports those as
+  `dead-action`.
+- **Samples agree with each other:** the same sample site, count or status reads the same in every
+  section it appears in.
 - Never take words from a reference.

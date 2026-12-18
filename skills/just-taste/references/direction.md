@@ -66,9 +66,11 @@ And `.just-taste/direction.json`, read by `check.mjs`:
 ```
 
 `minPictures`: how many real pictures (raster or video, at least 160×120) the page must show. Four or
-more for persuade and show pages; lower it only when the direction is type and colour on purpose, and
-say why in `direction.md`. `allow`: the rule ids from [check.md](check.md) this page earns, each with
-the specimen that earned it.
+more for persuade and show pages; lower it only when the direction is type and colour on purpose, or
+when the product's pictures are its own interface drawn in HTML with its real components, and say
+why in `direction.md`. `allow`: the rule ids from [check.md](check.md) this page earns, each with
+its evidence: a specimen id, the URL of a site the user named, or `brand` for the brand's own colours
+(SKILL.md § Special cases). Add a lift after the check flags the rule, not in advance.
 
 ## Worked example (shape only)
 

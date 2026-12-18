@@ -66,6 +66,15 @@ write the override in `direction.md`.
 - **Real tables** for tabular data, **real forms** with labels, visible focus on everything you can
   tab to.
 
+CSS that bit earlier runs:
+
+- **Resets in `:where()`:** `.page ul { padding: 0 }` outranks every single-class rule after it and
+  silently eats their padding; `:where(.page) ul` doesn't.
+- **`light-dark()` in a custom property resolves where the property is declared.** `color-scheme:
+  light` on a child does not flip tokens declared on the root; redeclare the tokens on the element.
+- **Delete a superseded rule; don't override it.** Minifiers merge rules with the same selector, and
+  the order you relied on can flip in the production build.
+
 ## 5. Motion
 
 - **Budget:** one orchestrated moment (the hero assembling, a transcript playing, a product turning)

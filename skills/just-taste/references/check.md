@@ -1,7 +1,7 @@
 # The check
 
 ```bash
-node <skill>/scripts/check.mjs <url or path/to/index.html> [--json] [--widths 1440,768,390] [--cookie name=value]
+node <skill>/scripts/check.mjs <url or path/to/index.html> [--json] [--widths 1440,768,390] [--scheme auto|light|dark|both] [--cookie name=value]
 node <skill>/scripts/lint.mjs <source files or folders> [--json]
 ```
 
@@ -13,6 +13,15 @@ measures the page, and saves `<width>-first.jpg`, `<width>-full.jpg` and `report
 with a session from a local test sign-in. Findings are merged across widths; the worst level wins. Exit code 1 while any
 `FAIL` is open.
 
+- **Colour schemes:** `--scheme auto` (the default) renders light, and dark as well when the page answers
+  `prefers-color-scheme` (a media query, `light-dark()`, or `color-scheme: light dark`). Dark screenshots
+  are named `<width>-dark-…`, and findings name the scheme (`390 dark`).
+- **What changed:** each run copies the last run's screenshots to `previous/` and prints, per full-page
+  screenshot, the share that changed and where (in tenths of the page's height). Every change listed should be
+  one you made on purpose; an unstyled block, a section that moved or a scheme that broke shows up here first.
+- **Dev servers:** development overlays (Next's badge, Vite's error overlay, Astro's and Nuxt's toolbars) are not
+  part of the page and never count as covering text, so the check runs on `next dev` as it does on a build.
+
 Every `FAIL` gets fixed. Every `WARN` is wrong unless you can defend it to a designer in one sentence;
 if the defence is a specimen, lift it in `direction.json` instead of arguing.
 
@@ -22,7 +31,9 @@ if the defence is a specimen, lift it in `direction.json` instead of arguing.
 | --- | --- | --- |
 | `headline-lines` | FAIL: a heading or the first screen's main line runs over two lines at any width | Cut words, then widen the column, shrink last ([copy.md](copy.md) §2). |
 | `overflow` | FAIL: the page is wider than the screen; names the culprits | No fixed widths wider than the viewport; check long words and big type. |
-| `covered-text` | FAIL: while scrolling, text sits under another element (sticky and fixed bars excepted) | Move what covers it, or give the text its own space. |
+| `covered-text` | FAIL: while scrolling, text sits under another element (sticky and fixed bars, dev overlays and the closed part of a `<details>` excepted) | Move what covers it, or give the text its own space. |
+| `text-spill` | FAIL: text runs more than 4 px out of its own box (a table cell, a grid tile) into the next | Let it wrap, give the column room, or shorten it. |
+| `dead-action` | WARN: a link to `#`, `javascript:` or nowhere | A real destination, or say on the page where it will lead and list it in the report ([copy.md](copy.md) §5). |
 | `broken-images` | FAIL: an image failed to load | Fix the path; download pictures into the project. |
 | `placeholder` | FAIL: lorem ipsum, Acme, John Doe and the like in the rendered text | Real content, or a marked sample listed in the report. |
 | `body-size` | FAIL under 15 px; WARN under 16 px on desktop (running text: the size most paragraph characters use) | 16–20 px. |
@@ -59,7 +70,7 @@ if the defence is a specimen, lift it in `direction.json` instead of arguing.
 | `gradient-text` | FAIL: text filled with a gradient |
 | `glass` | two or more `backdrop-filter` surfaces |
 | `shadow` | three or more boxes with a soft shadow (blur 8 px or more) |
-| `card-row` | two or more rows of three or more same-width filled boxes |
+| `card-row` | two or more rows of three or more same-width filled boxes; every row of a tile grid counts, whatever draws the tiles |
 | `icon-cards` | FAIL: a row of three or more cards that each open with a small icon |
 | `accent-word` | a heading with one word set apart by colour, italics, face or gradient |
 | `emoji` | emoji in the text |
@@ -83,8 +94,11 @@ exceptions), add it to `.just-taste/direction.json`:
 }
 ```
 
-The check then lists it as `LIFT` instead of counting it. A rule without an `evidence` id is not
-lifted; a rule about reading or use can't be lifted at all, and the check says so.
+The check then lists it as `LIFT` instead of counting it. Evidence is a specimen id, the URL of a
+site the user named, or `brand` for the brand's own palette. A rule without evidence is not lifted; a
+rule about reading or use can't be lifted at all, and the check says so. Add a lift once the check
+flags the rule, not in advance. A lift silences the check, not the critic, who judges whether it was
+earned ([critique.md](critique.md) §3).
 
 ## lint.mjs
 
