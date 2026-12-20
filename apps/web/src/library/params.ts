@@ -10,6 +10,12 @@ export interface Filters {
 
 export type RawParams = Record<string, string | string[] | undefined>
 
+/** At most this many styles at once: each more multiplies the filter URLs a crawler can make and the cache must hold. */
+const MAX_STYLES = 2
+
+/** Styles in taxonomy order, each once, so one choice of styles has one URL. */
+const canonicalStyles = (styles: readonly string[]): Style[] => STYLES.filter(style => styles.includes(style)).slice(0, MAX_STYLES)
+
 const all = (value: string | string[] | undefined) => (value === undefined ? [] : Array.isArray(value) ? value : [value])
 const one = (value: string | string[] | undefined) => all(value)[0]
 const pick = <T extends string>(list: readonly T[], value: string | undefined) => ((list as readonly string[]).includes(value ?? '') ? (value as T) : undefined)
@@ -19,7 +25,7 @@ export function parseFilters(params: RawParams): Filters {
   return {
     q: q || undefined,
     kind: pick(KINDS, one(params.kind)),
-    styles: all(params.style).flatMap(style => pick(STYLES, style) ?? []),
+    styles: canonicalStyles(all(params.style)),
     section: pick(SECTIONS, one(params.section)),
   }
 }
@@ -47,6 +53,13 @@ export function hrefFor(base: string, filters: Filters, patch: Partial<Filters> 
   return query ? `${base}?${query}` : base
 }
 
-/** A style pill flips its style in or out. */
+/** Whether the URL's query is exactly the one `hrefFor` writes for its filters (no unknown, repeated or reordered values). */
+export function isCanonical(params: RawParams, filters: Filters): boolean {
+  const given = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) for (const one of all(value)) given.append(key, one)
+  return given.toString() === hrefFor('', filters).replace(/^\?/, '')
+}
+
+/** A style pill flips its style in or out; past `MAX_STYLES` the new choice takes the first one's place. */
 export const toggleStyle = (filters: Filters, style: Style): Style[] =>
-  filters.styles.includes(style) ? filters.styles.filter(s => s !== style) : [...filters.styles, style]
+  filters.styles.includes(style) ? filters.styles.filter(s => s !== style) : canonicalStyles([...filters.styles.slice(1 - MAX_STYLES), style])

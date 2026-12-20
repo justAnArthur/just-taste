@@ -1,16 +1,20 @@
 // /library: every published item, newest first, filtered from the URL.
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import EmptyState from '@justanarthur/modo-ui/components/feedback/empty-state'
 import { FilterBar } from '../_ui/filters.tsx'
 import { ApproximateNote } from '../_ui/approximate.tsx'
 import { ItemGrid } from '../_ui/grid.tsx'
 import { env } from '@just-taste/core'
-import { libraryFacets, libraryPage, libraryScores, parseFilters, type RawParams, toQuery } from '@/library'
+import { hrefFor, isCanonical, libraryFacets, libraryPage, libraryScores, parseFilters, type RawParams, toQuery } from '@/library'
 
 export const metadata: Metadata = { title: 'Library' }
 
 export default async function Library({ searchParams }: { searchParams: Promise<RawParams> }) {
-  const filters = parseFilters(await searchParams)
+  const params = await searchParams
+  const filters = parseFilters(params)
+  // Any other spelling of the same filters goes to the one URL, so crawlers' made-up combinations can't each cost a query.
+  if (!isCanonical(params, filters)) redirect(hrefFor('/library', filters))
   const query = toQuery(filters, 'library')
   const [page, facets, scores] = await Promise.all([libraryPage(query), libraryFacets(query), libraryScores()])
   return (

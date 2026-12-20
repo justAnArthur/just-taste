@@ -9,7 +9,7 @@ export type Reviewed = Item & { judgeReasons: string | null }
 
 export async function reviewQueue(db: Db, limit = 60): Promise<Reviewed[]> {
   const rows = await db
-    .select(itemColumns)
+    .select({ ...itemColumns, judgeReasons: item.judgeReasons })
     .from(item)
     // Sections follow their site's decision (approve and reject below), so the queue shows the site alone.
     .where(and(eq(item.status, 'review'), isNull(item.parentId)))

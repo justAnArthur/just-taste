@@ -18,8 +18,7 @@ export async function libraryPage(query: SearchQuery) {
   return { ...page, items: page.items.map(revive) }
 }
 
-export const libraryFacets = unstable_cache(
-  async (query: SearchQuery) => (await search()).facets({ ...query, scope: 'library' }, null),
-  ['library-facets'],
-  options,
-)
+const cachedFacets = unstable_cache(async (query: SearchQuery) => (await search()).facets({ ...query, scope: 'library' }, null), ['library-facets'], options)
+
+/** Counts depend only on the filters, not the words or the page, so those stay out of the cache key. */
+export const libraryFacets = ({ text: _text, cursor: _cursor, ...filters }: SearchQuery) => cachedFacets(filters)

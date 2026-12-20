@@ -188,7 +188,10 @@ export async function sitesToRecapture(db: Db, { withoutVideo = false } = {}): P
  */
 export async function recaptureSite(db: Db, media: MediaStore, siteId: string, captured: Captured, embedding = modelEmbedding): Promise<string[]> {
   const { item } = schema
-  const [site] = await db.select(itemColumns).from(item).where(eq(item.id, siteId))
+  const [site] = await db
+    .select({ ...itemColumns, judgeReasons: item.judgeReasons, publishedAt: item.publishedAt })
+    .from(item)
+    .where(eq(item.id, siteId))
   if (!site) throw new Error(`no site ${siteId}`)
   // A site that should keep a scroll video and didn't get one (recording failed) keeps its old capture whole.
   const wantVideo = keepsVideo(site)
